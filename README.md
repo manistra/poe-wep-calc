@@ -1,50 +1,64 @@
-# React + TypeScript + Vite
+# Divine Odds · PoE 2 weapon calculator
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Paste a Path of Exile 2 weapon and see the exact chance that a Divine Orb raises its
+physical, elemental or total DPS.
 
-Currently, two official plugins are available:
+## Using it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+1. In game, hover the weapon and press **Ctrl + C**. Since patch 0.5 the copy includes
+   modifier tiers and roll ranges (Ctrl + Alt + C gives the same text).
+2. Open the app and press **Ctrl + V** anywhere on the page.
+3. Pick what to improve (Physical / Elemental / Chaos / Total DPS, plus per-element DPS when
+   the weapon has several elements), then a goal: beat your current number or reach a target.
 
-## Expanding the ESLint configuration
+Modifiers are marked by the role they play for the chosen DPS:
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+| Role | Meaning |
+| --- | --- |
+| **Required** (locked) | The DPS is built from this roll, e.g. flat and % increased Physical Damage for pDPS. It can't be excluded. |
+| **Counted / Ignored** | Attack speed. Ignoring it holds it at its current value, so you compare damage per hit. |
+| **Fixed** | Changes the DPS but a Divine Orb doesn't reroll it: runes, soul cores, enchantments, fractured mods, values without a range. |
+| **Not in pDPS** | Damage of a type that isn't part of the chosen DPS. |
+| **Add condition** | Any other rerolled number can be required to stay at least (or at most) a value; its odds multiply in. |
 
-- Configure the top-level `parserOptions` property like this:
+Older copies without roll ranges (before patch 0.5, or from other sites) also work: ranges
+for rare and magic DPS modifiers are then estimated from the bundled PoE 2 tier tables
+(`src/lib/tierData.ts`) and marked with ≈. Unique modifiers aren't in those tables.
 
-```js
-export default tseslint.config({
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
-```
+For weapons below 20% quality you can switch physical damage to 20% quality, which is how
+the trade site shows pDPS.
 
-- Replace `tseslint.configs.recommended` to `tseslint.configs.recommendedTypeChecked` or `tseslint.configs.strictTypeChecked`
-- Optionally add `...tseslint.configs.stylisticTypeChecked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and update the config:
+## How the odds are calculated
 
-```js
-// eslint.config.js
-import react from 'eslint-plugin-react'
+- A Divine Orb rerolls the numbers on every implicit and explicit modifier at once. Each
+  number is uniform over its range; the min and max of `Adds X to Y` roll independently, as do
+  the lines of a hybrid modifier. Fractured mods, runes / soul cores and enchantments keep their
+  values. Crafted (essence) mods reroll by default; there's a switch in case they don't.
+- Physical damage = round((base + added) × (1 + increased%/100) × (1 + quality/100)), rounded
+  half up once at the end. Elemental and chaos damage are added flat.
+- Attacks per second = base × (1 + increased attack speed%/100), shown to 2 decimals.
+  DPS = (min + max) / 2 × shown attacks per second, like the in-game tooltip and trade site.
+  Chaos counts towards total DPS, never elemental DPS.
+- Base damage and base attack time are worked back out from the tooltip, so no base-item
+  database is needed. If the rebuilt numbers don't match the tooltip, the app says so.
+- The outcome distribution is exact: the rolls are convolved together (with the game's
+  rounding), not sampled. The tests check it against brute-force enumeration and against
+  real copied items with known bases (`tests/fixtures`).
 
-export default tseslint.config({
-  // Set the react version
-  settings: { react: { version: '18.3' } },
-  plugins: {
-    // Add the react plugin
-    react,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended rules
-    ...react.configs.recommended.rules,
-    ...react.configs['jsx-runtime'].rules,
-  },
-})
+Code map:
+
+- `src/lib/parseItem.ts`: parses copied item text (current and older formats).
+- `src/lib/weapon.ts`: weapon damage model (base, fixed parts, rerolled rolls).
+- `src/lib/odds.ts`: exact outcome distribution and probability helpers.
+- `src/lib/metrics.ts`: available DPS metrics and modifier roles.
+- `src/lib/tiers.ts`, `src/lib/tierData.ts`: tier lookup for copies without ranges (patch 1.0.0b data).
+
+## Development
+
+```bash
+npm install
+npm run dev     # start the app
+npm test        # engine tests (Node's built-in runner, Node 22.6+)
+npm run build   # type-check and build
+npm run lint
 ```

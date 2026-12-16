@@ -1,0 +1,35 @@
+Item Class: Two Hand Swords
+Rarity: Rare
+Grim Saw
+Regalia Longsword
+--------
+Quality: +19% (augmented)
+Physical Damage: 208-349 (augmented)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.45 (augmented)
+--------
+Requires: Level 58, 68 (unmet) Str, 48 Dex
+--------
+Sockets: S S 
+--------
+Item Level: 63
+--------
+32% increased Physical Damage (rune)
+--------
+{ Implicit Modifier }
+Purifies on Killing Blow
+--------
+{ Fractured Prefix Modifier "Consistent" (Tier: 5) — Attack }
++155(124-167) to Accuracy Rating
+{ Prefix Modifier "Bloodthirsty" (Tier: 4) — Damage, Physical, Attack }
+125(110-134)% increased Physical Damage
+{ Prefix Modifier "Burnished" (Tier: 8) — Damage, Physical, Attack }
+Adds 5(5-8) to 10(9-14) Physical Damage
+{ Suffix Modifier "of Renown" (Tier: 5) — Attack, Speed }
+16(14-16)% increased Attack Speed
+{ Suffix Modifier "of Rage" (Tier: 4) — Damage, Attack, Critical }
++14(14-16)% to Critical Damage Bonus
+{ Suffix Modifier "of Vanquishing" (Tier: 4) — Life }
+Gain 37(29-40) Life per enemy killed
+--------
+Fractured Item

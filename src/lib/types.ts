@@ -1,0 +1,122 @@
+// Shared types for item parsing, the weapon model and the odds engine.
+
+export type DamageType = "phys" | "fire" | "cold" | "lightning" | "chaos";
+
+export const DAMAGE_TYPES: readonly DamageType[] = [
+  "phys",
+  "fire",
+  "cold",
+  "lightning",
+  "chaos",
+];
+
+export const ELEMENTAL_TYPES: readonly DamageType[] = ["fire", "cold", "lightning"];
+
+export const DAMAGE_TYPE_LABEL: Record<DamageType, string> = {
+  phys: "Physical",
+  fire: "Fire",
+  cold: "Cold",
+  lightning: "Lightning",
+  chaos: "Chaos",
+};
+
+/** What a single modifier line does, as far as weapon DPS is concerned. */
+export type StatKind =
+  | "flatPhys"
+  | "flatFire"
+  | "flatCold"
+  | "flatLightning"
+  | "flatChaos"
+  | "incPhys"
+  | "attackSpeed"
+  | "accuracy"
+  | "critChance"
+  | "other";
+
+/** One number on a modifier line, e.g. the `19` in `Adds 19(13-20) to 25(23-34) ...`. */
+export interface RollValue {
+  value: number;
+  /** Lowest possible roll, when known. */
+  min?: number;
+  /** Highest possible roll, when known. */
+  max?: number;
+  /** Number of decimals the value rolls with (0 for integers). */
+  decimals: number;
+  /** True when the range was looked up from the bundled tier table, not read from the item. */
+  estimated?: boolean;
+}
+
+export interface ModLine {
+  /** Line as pasted. */
+  raw: string;
+  /** Line with numbers replaced by `#`, e.g. `Adds # to # Physical Damage`. */
+  template: string;
+  values: RollValue[];
+  stat: StatKind;
+  /** Set when the roll range was guessed from the tier table (plain Ctrl+C copies). */
+  tierGuess?: TierGuess;
+}
+
+export interface TierGuess {
+  tier: number;
+  name: string;
+  /** Every tier the numbers fit, most likely first (includes the chosen one). */
+  options: { tier: number; name: string }[];
+}
+
+export type ModSource = "explicit" | "implicit" | "rune" | "enchant";
+
+export type AffixType = "prefix" | "suffix" | "unique" | "implicit" | "rune" | "enchant" | "unknown";
+
+export interface ItemMod {
+  id: string;
+  source: ModSource;
+  affix: AffixType;
+  name?: string;
+  tier?: number;
+  tags: string[];
+  fractured: boolean;
+  desecrated: boolean;
+  crafted: boolean;
+  /** An unrevealed desecrated modifier (`{ Prefix Modifier "Veiled" }`): no values yet. */
+  unrevealed?: boolean;
+  /**
+   * Magnitude multiplier from a `— 60% Increased` header tag. The copied values are
+   * unscaled; the item really has trunc(value × magnitude).
+   */
+  magnitude?: number;
+  lines: ModLine[];
+}
+
+export interface WeaponProps {
+  damage: Partial<Record<DamageType, [number, number]>>;
+  aps?: number;
+  crit?: number;
+  reloadTime?: number;
+}
+
+export type ItemFormat = "advanced" | "simple";
+
+export interface ParsedItem {
+  raw: string;
+  itemClass: string;
+  rarity: string;
+  name: string;
+  baseType: string;
+  quality: number;
+  itemLevel?: number;
+  corrupted: boolean;
+  mirrored: boolean;
+  unidentified: boolean;
+  /** Sanctified items can't be modified further. */
+  sanctified: boolean;
+  unmodifiable: boolean;
+  weapon: WeaponProps;
+  mods: ItemMod[];
+  /** `advanced` when the paste carried `{ Prefix Modifier ... }` headers with roll ranges (Ctrl+Alt+C). */
+  format: ItemFormat;
+  sockets?: string;
+  grantsSkills: string[];
+  requirements?: string;
+  warnings: string[];
+}
