@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 
 import { parseItem } from "../src/lib/parseItem.ts";
 import { withEstimatedRanges } from "../src/lib/tiers.ts";
-import { buildWeaponModel, solveBaseAps } from "../src/lib/weapon.ts";
+import { buildWeaponModel, dpsAt, solveBaseAps } from "../src/lib/weapon.ts";
 import { availableMetrics, metricRerolls } from "../src/lib/metrics.ts";
 import {
   computeOdds,
@@ -125,4 +125,38 @@ test("'Best roll' and quantile targets stay reachable", () => {
     assert.ok(probAtLeast(odds.dist, odds.max) > 0);
     assert.ok(probAtLeast(odds.dist, quantile(odds.dist, 0.9)) >= 0.1 - 1e-9);
   }
+});
+
+test("attack speed condition while counted: joint odds match brute force", () => {
+  const model = buildWeaponModel(parseItem(load("gemini-crossbow-all-mod-types")));
+  const [as] = model.attackSpeed.vars; // 18(17-19)%
+  const plain = computeOdds(model, { types: ["phys"], includeAttackSpeed: true });
+  const cond = { op: "atLeast" as const, value: as.max };
+  const given = computeOdds(model, { types: ["phys"], includeAttackSpeed: true, conditions: { [as.key]: cond } });
+  assert.ok(Math.abs(given.conditionMass - 1 / 3) < 1e-12);
+  const joint = given.conditionMass * probGreater(given.dist, plain.current);
+
+  // Brute force over every roll: P(pDPS beats now AND attack speed rolls 19).
+  const vars = plain.vars;
+  let hits = 0;
+  let total = 0;
+  const assign = new Map<string, number>();
+  const walk = (i: number) => {
+    if (i === vars.length) {
+      total++;
+      const dps = dpsAtRolls(assign);
+      if (assign.get(as.key) === as.max && dps > plain.current + 1e-6) hits++;
+      return;
+    }
+    for (const x of rollValues(vars[i])) {
+      assign.set(vars[i].key, x);
+      walk(i + 1);
+    }
+  };
+  const dpsAtRolls = (a: Map<string, number>) =>
+    dpsAt(model, ["phys"], (v) => v.sign * (a.get(v.key) ?? v.current));
+  walk(0);
+  assert.ok(Math.abs(joint - hits / total) < 1e-12);
+  // Max attack speed makes beating the current pDPS more likely than overall.
+  assert.ok(probGreater(given.dist, plain.current) > probGreater(plain.dist, plain.current));
 });

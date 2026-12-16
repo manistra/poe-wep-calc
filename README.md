@@ -23,7 +23,7 @@ Modifiers are marked by the role they play for the chosen DPS:
 | Role | Meaning |
 | --- | --- |
 | **Required** (locked) | The DPS is built from this roll, e.g. flat and % increased Physical Damage for pDPS. It can't be excluded. |
-| **Counted / Ignored** | Attack speed. Ignoring it holds it at its current value, so you compare damage per hit. |
+| **Counted / Ignored** | Attack speed. Ignoring it holds it at its current value, so you compare damage per hit. It can also take a condition (e.g. max roll). |
 | **Fixed** | Changes the DPS but a Divine Orb doesn't reroll it: runes, soul cores, enchantments, fractured mods, values without a range. |
 | **Not in pDPS** | Damage of a type that isn't part of the chosen DPS. |
 | **Add condition** | Any other rerolled number can be required to stay at least (or at most) a value; its odds multiply in. |
@@ -32,8 +32,12 @@ Older copies without roll ranges (before patch 0.5, or from other sites) also wo
 for rare and magic DPS modifiers are then estimated from the bundled PoE 2 tier tables
 (`src/lib/tierData.ts`) and marked with ≈. Unique modifiers aren't in those tables.
 
-For weapons below 20% quality you can switch physical damage to 20% quality, which is how
-the trade site shows pDPS.
+For weapons below 20% quality, physical damage is calculated at 20% quality by default, which
+is how the trade site shows pDPS. You can switch back to the tooltip's own quality.
+
+Attack speed can also take a condition while it's counted, e.g. "only results where attack
+speed rolls its max". Because attack speed changes the DPS, that condition is counted
+together with the DPS goal rather than multiplied in.
 
 ## How the odds are calculated
 
@@ -48,8 +52,8 @@ the trade site shows pDPS.
   Chaos counts towards total DPS, never elemental DPS.
 - Base damage and base attack time are worked back out from the tooltip, so no base-item
   database is needed. If the rebuilt numbers don't match the tooltip, the app says so.
-- The outcome distribution is exact: the rolls are convolved together (with the game's
-  rounding), not sampled. The tests check it against brute-force enumeration and against
+- It is not a simulation: every possible combination of rolls is counted (by convolving the
+  rolls together, with the game's rounding), so the odds are exact. The tests check it against brute-force enumeration and against
   real copied items with known bases (`tests/fixtures`).
 
 Code map:

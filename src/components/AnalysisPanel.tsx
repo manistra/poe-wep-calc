@@ -1,6 +1,6 @@
 import type { MetricDef } from "../lib/metrics.ts";
 import { metricRerolls } from "../lib/metrics.ts";
-import type { OddsResult } from "../lib/odds.ts";
+import type { Distribution, OddsResult } from "../lib/odds.ts";
 import { divinesForConfidence, probAtLeast, probGreater, probLess, quantile } from "../lib/odds.ts";
 import type { WeaponModel } from "../lib/weapon.ts";
 import { dpsAt } from "../lib/weapon.ts";
@@ -36,8 +36,17 @@ interface Props {
   onTargetMode: (mode: TargetMode) => void;
   customTarget: number | null;
   onCustomTarget: (value: number | null) => void;
+  /** Independent conditions (rolls outside the DPS): their chances multiply in. */
   conditions: ConditionSummary[];
+  /** Conditions on attack speed while it's counted: the DPS odds given those conditions. */
+  speed: SpeedConditions | null;
   quality: QualitySetting;
+}
+
+export interface SpeedConditions {
+  /** DPS distribution given the conditions; `conditionMass` is their chance. */
+  odds: OddsResult;
+  conditions: ConditionSummary[];
 }
 
 function QualityToggle({ quality }: { quality: QualitySetting }) {
@@ -232,20 +241,29 @@ function Stat({ label, value, sub, tone }: {
   );
 }
 
-function Results({ odds, metric, targetMode, customTarget, onCustomTarget, conditions }: {
+function Results({ odds, metric, targetMode, customTarget, onCustomTarget, conditions, speed }: {
   odds: OddsResult;
   metric: MetricDef;
-} & Pick<Props, "targetMode" | "customTarget" | "onCustomTarget" | "conditions">) {
+} & Pick<Props, "targetMode" | "customTarget" | "onCustomTarget" | "conditions" | "speed">) {
   const { dist, current } = odds;
   const custom = targetMode === "custom" && customTarget !== null && Number.isFinite(customTarget);
   const target = custom ? customTarget! : current;
-  const pMain = custom ? probAtLeast(dist, target) : probGreater(dist, current);
+  const goal = (d: Distribution) => (custom ? probAtLeast(d, target) : probGreater(d, current));
+  const pMain = goal(dist);
+  // Attack speed feeds the DPS, so its conditions are counted together with the goal:
+  // P(goal and speed) = P(speed) × P(goal given speed).
+  const pWithSpeed = speed
+    ? speed.odds.conditionMass > 0
+      ? speed.odds.conditionMass * goal(speed.odds.dist)
+      : 0
+    : pMain;
+  const pAll = pWithSpeed * conditions.reduce((p, c) => p * c.p, 1);
+  const conditionCount = conditions.length + (speed?.conditions.length ?? 0);
   const pWorse = probLess(dist, current);
   const pSame = Math.max(0, 1 - probGreater(dist, current) - pWorse);
-  const pAll = pMain * conditions.reduce((p, c) => p * c.p, 1);
   const isPerfect = odds.max <= current + 1e-6;
   const unreachable = custom && pMain === 0;
-  const headline = conditions.length ? pAll : pMain;
+  const headline = conditionCount ? pAll : pMain;
 
   const goalText = custom
     ? `to reach at least ${formatDps(target)} ${metric.short}`
@@ -266,11 +284,11 @@ function Results({ odds, metric, targetMode, customTarget, onCustomTarget, condi
             </div>
             <div className="mt-1 text-[12.5px] text-parch-dim">
               {goalText}
-              {conditions.length > 0 && (
+              {conditionCount > 0 && (
                 <>
                   {" "}
                   <span className="text-parch">
-                    and {conditions.length} extra condition{conditions.length > 1 ? "s" : ""}
+                    and {conditionCount} extra condition{conditionCount > 1 ? "s" : ""}
                   </span>{" "}
                   <span className="text-parch-faint">(DPS alone: {formatPct(pMain)})</span>
                 </>
@@ -343,13 +361,22 @@ function Results({ odds, metric, targetMode, customTarget, onCustomTarget, condi
         />
       </div>
 
-      {conditions.length > 0 && (
+      {conditionCount > 0 && (
         <div className="rounded-lg border border-ink-600/80 bg-ink-950/50 p-3 text-[12px]">
           <div className="mb-1 text-parch-dim">How the extra conditions combine</div>
-          <div className="flex justify-between text-parch-faint">
-            <span>{metric.label} goal</span>
-            <span className="tabular-nums text-parch">{formatPct(pMain)}</span>
+          <div className="flex justify-between gap-3 text-parch-faint">
+            <span className="min-w-0">
+              {metric.label} goal
+              {speed && speed.conditions.length > 0 && <> with {speed.conditions.map((c) => c.label).join(" and ")}</>}
+            </span>
+            <span className="tabular-nums text-parch">{formatPct(pWithSpeed)}</span>
           </div>
+          {speed && speed.conditions.length > 0 && (
+            <div className="text-[11px] text-parch-faint">
+              Attack speed is part of the DPS, so it's counted together with the goal (it rolls{" "}
+              {speed.conditions.map((c) => formatPct(c.p)).join(", ")} on its own; DPS goal alone is {formatPct(pMain)}).
+            </div>
+          )}
           {conditions.map((c) => (
             <div key={c.key} className="flex justify-between gap-3 text-parch-faint">
               <span className="truncate">× {c.label}</span>
@@ -413,7 +440,7 @@ export default function AnalysisPanel(props: Props) {
           Locked modifiers are always counted.{" "}
           {model.attackSpeed.vars.length > 0
             ? props.includeAttackSpeed
-              ? "Attack speed is counted; switch it off on the item to compare damage per hit."
+              ? "Attack speed is counted; switch it off to compare damage per hit, or add a condition (e.g. its max roll)."
               : "Attack speed is ignored, so this compares damage per hit."
             : "No attack speed roll on this weapon."}
         </p>
@@ -440,6 +467,7 @@ export default function AnalysisPanel(props: Props) {
             props.onCustomTarget(v);
           }}
           conditions={conditions}
+          speed={props.speed}
         />
       </section>
     </div>

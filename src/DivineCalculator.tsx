@@ -7,8 +7,8 @@ import { buildWeaponModel, dpsAt } from "./lib/weapon.ts";
 import type { MetricDef } from "./lib/metrics.ts";
 import { availableMetrics, conditionableVars, metricRerolls, rollLabel } from "./lib/metrics.ts";
 import type { RollCondition } from "./lib/odds.ts";
-import { computeOdds, probRollMeets } from "./lib/odds.ts";
-import { formatRollValue } from "./lib/format.ts";
+import { computeOdds, metricVars, probAtLeast, probGreater, probRollMeets } from "./lib/odds.ts";
+import { formatCount, formatDps, formatPct, formatRollValue } from "./lib/format.ts";
 import type { RecentItem } from "./lib/storage.ts";
 import { clearRecent, loadRecent, saveRecent } from "./lib/storage.ts";
 import PasteZone, { HowToCopy } from "./components/PasteZone.tsx";
@@ -39,7 +39,7 @@ export default function DivineCalculator({ active }: { active: boolean }) {
   const [conditions, setConditions] = useState<Record<string, RollCondition>>({});
   const [tierOverrides, setTierOverrides] = useState<Record<string, string>>({});
   const [craftedRerolls, setCraftedRerolls] = useState(true);
-  const [tradeQuality, setTradeQuality] = useState(false);
+  const [tradeQuality, setTradeQuality] = useState(true);
   const [recent, setRecent] = useState<RecentItem[]>(loadRecent);
   const [showText, setShowText] = useState(false);
   const parsedRef = useRef<ParsedItem | null>(null);
@@ -126,16 +126,38 @@ export default function DivineCalculator({ active }: { active: boolean }) {
   );
   const conditionableKeys = useMemo(() => new Set(conditionable.map((v) => v.key)), [conditionable]);
 
-  const conditionSummaries: ConditionSummary[] = useMemo(() => {
-    if (!item) return [];
-    return conditionable
-      .filter((v) => conditions[v.key] !== undefined && Number.isFinite(conditions[v.key].value))
-      .map((v) => {
-        const cond = conditions[v.key];
-        const label = `${rollLabel(item, v)} ${cond.op === "atLeast" ? "≥" : "≤"} ${formatRollValue(cond.value, v.decimals)}`;
-        return { key: v.key, label, p: probRollMeets(v, cond) };
-      });
-  }, [item, conditionable, conditions]);
+  // Conditions split in two: rolls that feed the DPS (attack speed while it's counted) are
+  // counted together with the DPS; every other roll is independent, so its chance multiplies.
+  const { conditionSummaries, speedSummaries, speedConditions } = useMemo(() => {
+    const independent: ConditionSummary[] = [];
+    const speed: ConditionSummary[] = [];
+    const speedConds: Record<string, RollCondition> = {};
+    if (!item) return { conditionSummaries: independent, speedSummaries: speed, speedConditions: speedConds };
+    const inMetric = new Set(
+      metric && model ? metricVars(model, { types: metric.types, includeAttackSpeed }).map((v) => v.key) : [],
+    );
+    for (const v of conditionable) {
+      const cond = conditions[v.key];
+      if (!cond || !Number.isFinite(cond.value)) continue;
+      const label = `${rollLabel(item, v)} ${cond.op === "atLeast" ? "≥" : "≤"} ${formatRollValue(cond.value, v.decimals)}`;
+      const summary = { key: v.key, label, p: probRollMeets(v, cond) };
+      if (inMetric.has(v.key)) {
+        speed.push(summary);
+        speedConds[v.key] = cond;
+      } else {
+        independent.push(summary);
+      }
+    }
+    return { conditionSummaries: independent, speedSummaries: speed, speedConditions: speedConds };
+  }, [item, model, metric, includeAttackSpeed, conditionable, conditions]);
+
+  const speedOdds = useMemo(
+    () =>
+      model && metric && model.isWeapon && speedSummaries.length
+        ? computeOdds(model, { types: metric.types, includeAttackSpeed, conditions: speedConditions })
+        : null,
+    [model, metric, includeAttackSpeed, speedSummaries, speedConditions],
+  );
 
   const notices: { tone: "warn" | "info"; text: React.ReactNode }[] = [];
   if (item && model) {
@@ -181,6 +203,19 @@ export default function DivineCalculator({ active }: { active: boolean }) {
       });
     }
     for (const w of model.warnings) notices.push({ tone: "warn", text: w });
+  }
+
+  // A concrete count for the explanation, e.g. "628 of 1,440 combinations".
+  let howCount: string | null = null;
+  if (odds && metric && odds.vars.length) {
+    const custom = targetMode === "custom" && customTarget !== null && Number.isFinite(customTarget);
+    const p = custom ? probAtLeast(odds.dist, customTarget!) : probGreater(odds.dist, odds.current);
+    const hits = Math.round(p * odds.combinations);
+    howCount = `For this weapon, the ${odds.vars.length} rolls behind ${metric.label} can land in ${formatCount(
+      odds.combinations,
+    )} equally likely ways. ${formatCount(hits)} of them ${
+      custom ? `reach ${formatDps(customTarget!)}` : `beat your current ${formatDps(odds.current)}`
+    }, so the chance is ${formatCount(hits)} ÷ ${formatCount(odds.combinations)} = ${formatPct(p)}.`;
   }
 
   const reset = () => {
@@ -290,34 +325,41 @@ export default function DivineCalculator({ active }: { active: boolean }) {
                   <span className="panel-title">How the odds are worked out</span>
                   <ChevronIcon className="transition-transform group-open:rotate-180" />
                 </summary>
-                <ul className="mt-3 list-disc space-y-1.5 pl-4 leading-relaxed">
-                  <li>
-                    A Divine Orb rerolls the numbers on every implicit and explicit modifier at once. Each number lands
-                    on any value in its range with equal chance.
-                  </li>
-                  <li>
-                    The two numbers in “Adds X to Y” roll separately, and so do the two lines of a hybrid modifier.
-                    Runes, soul cores, enchantments and fractured modifiers keep their values.
-                  </li>
-                  <li>
-                    Physical damage = (base + added) × (1 + increased% from mods and runes) × (1 + quality%), rounded
-                    like the tooltip. Elemental and chaos damage are added flat. DPS = average hit × attacks per second
-                    (2 decimals, as shown in game and on the trade site). Chaos is never part of elemental DPS;
-                    like the trade site, it counts towards total DPS (and has its own Chaos DPS option).
-                  </li>
-                  <li>
-                    Base damage and attack speed are worked out from your tooltip, so any base type works. If the
-                    rebuilt numbers don’t match the tooltip exactly, you’ll see a warning.
-                  </li>
-                  <li>
-                    Every combination of rolls is counted exactly, so the percentages are not estimates. The only
-                    exception is an old copy without ranges, where ranges come from the tier tables.
-                  </li>
-                  <li>
-                    Turning attack speed off keeps it at its current value, so you compare damage per hit. Conditions on
-                    other modifiers multiply in, because those numbers roll independently.
-                  </li>
-                </ul>
+                <div className="mt-3 space-y-2.5 leading-relaxed">
+                  <p>
+                    <span className="font-semibold text-parch">It's not a simulation.</span> Nothing is clicked or
+                    rolled at random. The app lists every result a Divine Orb can give and counts them, so the
+                    percentages are exact.
+                  </p>
+                  <p>
+                    <span className="font-semibold text-parch">What a Divine Orb does.</span> It rerolls every number
+                    on the item's modifiers at once. Each value in a range is equally likely, and each number rolls on
+                    its own (the two numbers in “Adds 19 to 25” are separate rolls). Runes, enchantments and
+                    fractured modifiers don't change.
+                  </p>
+                  <p>
+                    <span className="font-semibold text-parch">From rolls to DPS.</span> Physical damage = (base +
+                    added) × (1 + increased %) × (1 + quality %), rounded like the game. Elemental and chaos damage
+                    are simply added. DPS = average hit × attacks per second. The base is worked out from your
+                    tooltip, so any weapon works.
+                  </p>
+                  <p>
+                    <span className="font-semibold text-parch">Counting.</span>{" "}
+                    {howCount ?? "Every combination of the rolls that affect the chosen DPS is equally likely; the chance is the share of combinations that meet your goal."}{" "}
+                    With millions of combinations the app adds the rolls up step by step instead of listing each one
+                    (same answer, much faster).
+                  </p>
+                  <p>
+                    <span className="font-semibold text-parch">Conditions.</span> Other modifiers roll independently,
+                    so their chances are multiplied in. Attack speed changes the DPS itself, so an attack speed
+                    condition is counted together with the DPS instead.
+                  </p>
+                  <p>
+                    <span className="font-semibold text-parch">Divines needed.</span> With a chance of p per Divine
+                    Orb you need 1 ÷ p of them on average. “90% sure” is how many it takes to hit the goal at least
+                    once in 9 out of 10 tries.
+                  </p>
+                </div>
                 <div className="mt-3 border-t border-ink-600 pt-3">
                   <HowToCopy compact />
                 </div>
@@ -347,6 +389,7 @@ export default function DivineCalculator({ active }: { active: boolean }) {
                 customTarget={customTarget}
                 onCustomTarget={setCustomTarget}
                 conditions={conditionSummaries}
+                speed={speedOdds ? { odds: speedOdds, conditions: speedSummaries } : null}
               />
             </div>
           </div>

@@ -205,7 +205,7 @@ function ConditionEditor({ item, vars, conditions, onChange }: {
   return (
     <div className="mt-2 space-y-1.5 rounded-md border border-ink-600 bg-ink-950/60 p-2">
       <div className="text-[11px] text-parch-faint">
-        Also require these rolls after the Divine Orb (they reroll independently of the DPS):
+        Also require these rolls after the Divine Orb:
       </div>
       {vars.map((v) => {
         const cond = conditions[v.key];

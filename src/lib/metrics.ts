@@ -88,7 +88,7 @@ export function modRole(model: WeaponModel, mod: ItemMod, metric: MetricDef | nu
   return best;
 }
 
-/** Rerolled values that are *not* part of the DPS calculation, so extra conditions can be put on them. */
+/** Rerolled values that can take extra conditions: those outside the DPS, plus attack speed. */
 export function conditionableVars(
   model: WeaponModel,
   metric: MetricDef | null,
@@ -97,7 +97,9 @@ export function conditionableVars(
   const inMetric = new Set(
     metric ? metricVars(model, { types: metric.types, includeAttackSpeed }).map((v) => v.key) : [],
   );
-  return model.rollables.filter((v) => !inMetric.has(v.key));
+  // Attack speed can always take a condition, even while it's counted in the DPS
+  // (e.g. "only count results where attack speed rolls its max").
+  return model.rollables.filter((v) => !inMetric.has(v.key) || v.stat === "attackSpeed");
 }
 
 /** Modifier line as shown in game, e.g. `+26 to Dexterity`. */

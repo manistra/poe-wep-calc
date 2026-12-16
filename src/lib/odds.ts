@@ -30,12 +30,28 @@ export function rollValues(v: Pick<RollVar, "min" | "max" | "decimals">): number
   return out;
 }
 
-function varDist(v: RollVar, frozen: ReadonlySet<string>): Dist {
+/** Conditions on rolls that feed into the DPS itself (e.g. "attack speed at its max roll"). */
+type RollConditions = Readonly<Record<string, RollCondition>>;
+
+function meets(x: number, cond: RollCondition, decimals: number): boolean {
+  const eps = 10 ** -(decimals + 3);
+  return cond.op === "atLeast" ? x >= cond.value - eps : x <= cond.value + eps;
+}
+
+/**
+ * Outcomes of one roll. With a condition, outcomes that fail it are dropped (their
+ * probability is not redistributed), so the result is "this outcome AND the condition".
+ */
+function varDist(v: RollVar, frozen: ReadonlySet<string>, conds: RollConditions): Dist {
   if (frozen.has(v.key)) return new Map([[keyOf(effective(v)), 1]]);
   const values = rollValues(v);
   const p = 1 / values.length;
+  const cond = conds[v.key];
   const d: Dist = new Map();
-  for (const x of values) addTo(d, effective(v, x), p);
+  for (const x of values) {
+    if (cond && !meets(x, cond, v.decimals)) continue;
+    addTo(d, effective(v, x), p);
+  }
   return d;
 }
 
@@ -51,21 +67,26 @@ function shift(d: Dist, by: number): Dist {
   return out;
 }
 
-function poolDist(pool: Pool, frozen: ReadonlySet<string>): Dist {
+function poolDist(pool: Pool, frozen: ReadonlySet<string>, conds: RollConditions = {}): Dist {
   let d: Dist = new Map([[keyOf(pool.fixed), 1]]);
-  for (const v of pool.vars) d = convolve(d, varDist(v, frozen));
+  for (const v of pool.vars) d = convolve(d, varDist(v, frozen, conds));
   return d;
 }
 
 /** Distribution of (min hit + max hit) for one damage type. */
-function hitSumDist(model: WeaponModel, type: DamageType, frozen: ReadonlySet<string>): Dist {
-  const mins = shift(poolDist(model.flatMin[type], frozen), model.base[type].min);
-  const maxs = shift(poolDist(model.flatMax[type], frozen), model.base[type].max);
+function hitSumDist(
+  model: WeaponModel,
+  type: DamageType,
+  frozen: ReadonlySet<string>,
+  conds: RollConditions,
+): Dist {
+  const mins = shift(poolDist(model.flatMin[type], frozen, conds), model.base[type].min);
+  const maxs = shift(poolDist(model.flatMax[type], frozen, conds), model.base[type].max);
   if (type !== "phys") return convolve(mins, maxs);
 
   // Physical damage is scaled by local increased Physical Damage and quality, then
   // rounded, so we have to go through every increased-damage outcome.
-  const inc = poolDist(model.incPhys, frozen);
+  const inc = poolDist(model.incPhys, frozen, conds);
   const out: Dist = new Map();
   for (const [i, pi] of inc) {
     const lo: Dist = new Map();
@@ -90,6 +111,11 @@ export interface OddsOptions {
   types: readonly DamageType[];
   /** When false, attack speed rolls are held at their current value. */
   includeAttackSpeed: boolean;
+  /**
+   * Conditions on rolls that feed into this DPS (by roll key). The result is then the
+   * DPS distribution *given* those conditions, and `conditionMass` is their chance.
+   */
+  conditions?: Readonly<Record<string, RollCondition>>;
 }
 
 export interface OddsResult {
@@ -102,6 +128,8 @@ export interface OddsResult {
   vars: RollVar[];
   /** Number of equally likely roll combinations behind the distribution. */
   combinations: number;
+  /** Chance that `conditions` hold (1 without conditions). The distribution is conditional on them. */
+  conditionMass: number;
 }
 
 /** Rolls that feed into the given DPS (whether or not attack speed is counted). */
@@ -119,12 +147,13 @@ export function metricVars(model: WeaponModel, opts: OddsOptions): RollVar[] {
 export function computeOdds(model: WeaponModel, opts: OddsOptions): OddsResult {
   const frozen = new Set<string>();
   if (!opts.includeAttackSpeed) for (const v of model.attackSpeed.vars) frozen.add(v.key);
+  const conds = opts.conditions ?? {};
 
   let hit: Dist = new Map([[0, 1]]);
   for (const type of opts.types) {
-    if (model.types.includes(type)) hit = convolve(hit, hitSumDist(model, type, frozen));
+    if (model.types.includes(type)) hit = convolve(hit, hitSumDist(model, type, frozen, conds));
   }
-  const attackSpeed = poolDist(model.attackSpeed, frozen);
+  const attackSpeed = poolDist(model.attackSpeed, frozen, conds);
 
   const points: [number, number][] = [];
   for (const [s, ps] of hit) {
@@ -153,7 +182,10 @@ export function computeOdds(model: WeaponModel, opts: OddsOptions): OddsResult {
     cum[i] = running;
     expected += values[i] * probs[i];
   }
-  // Normalise away floating point drift.
+  // Normalise: removes floating point drift, and turns "outcome AND conditions" into
+  // "outcome given the conditions" when some outcomes were dropped.
+  const mass = running;
+  if (running <= 0) running = 1;
   for (let i = 0; i < cum.length; i++) cum[i] /= running;
 
   const vars = metricVars(model, opts);
@@ -169,6 +201,7 @@ export function computeOdds(model: WeaponModel, opts: OddsOptions): OddsResult {
     },
     vars,
     combinations: vars.reduce((n, v) => n * rollValues(v).length, 1),
+    conditionMass: Object.keys(conds).length ? mass : 1,
   };
 }
 

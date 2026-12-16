@@ -204,8 +204,8 @@ test("metrics and modifier roles follow the chosen DPS", () => {
   assert.ok(keys.includes("flatFire"));
   assert.ok(!keys.includes("flatPhys"));
   assert.ok(!keys.includes("incPhys"));
-  assert.ok(!keys.includes("attackSpeed"));
-  // Once attack speed is ignored it can take a condition instead.
+  // Attack speed can take a condition whether it's counted or ignored.
+  assert.ok(keys.includes("attackSpeed"));
   assert.ok(conditionableVars(model, pdps, false).some((v) => v.stat === "attackSpeed"));
 });
 
