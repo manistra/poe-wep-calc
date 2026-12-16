@@ -3,6 +3,13 @@
 Paste a Path of Exile 2 weapon and see the exact chance that a Divine Orb raises its
 physical, elemental or total DPS.
 
+The app has two tabs, each with its own address so you can keep both open in separate
+browser tabs:
+
+- **Divine Orb odds** (`#/`, the default): the Divine Orb calculator described below.
+- **Rune calculator** (`#/rune`): the original rune calculator. Enter a total, its percentage
+  increase and a rune percentage to get the total with runes; results are kept in a history.
+
 ## Using it
 
 1. In game, hover the weapon and press **Ctrl + C**. Since patch 0.5 the copy includes
@@ -47,6 +54,8 @@ the trade site shows pDPS.
 
 Code map:
 
+- `src/App.tsx`: tab bar and hash routing; `src/DivineCalculator.tsx`: the Divine Orb tab;
+  `src/rune/`: the rune calculator tab.
 - `src/lib/parseItem.ts`: parses copied item text (current and older formats).
 - `src/lib/weapon.ts`: weapon damage model (base, fixed parts, rerolled rolls).
 - `src/lib/odds.ts`: exact outcome distribution and probability helpers.

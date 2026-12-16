@@ -61,6 +61,14 @@ export const ChevronIcon = (p: IconProps) => (
   </svg>
 );
 
+/** A socketed rune: a faceted stone with a carved mark. */
+export const RuneIcon = (p: IconProps) => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" aria-hidden {...p}>
+    <path d="M8 1.5 13.5 5v6L8 14.5 2.5 11V5L8 1.5Z" fill="#3a2f23" stroke="#c8a96e" strokeWidth="1.2" />
+    <path d="M8 4.5v7M5.8 6.5 8 8.5l2.2-2" stroke="#ecd39a" strokeWidth="1.2" strokeLinecap="round" />
+  </svg>
+);
+
 /** A stylised Divine Orb. */
 export const DivineOrb = ({ size = 28, ...p }: IconProps & { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden {...p}>
