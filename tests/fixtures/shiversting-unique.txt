@@ -1,0 +1,33 @@
+Item Class: Two Hand Swords
+Rarity: Unique
+Shiversting
+Bastard Sword
+--------
+Physical Damage: 21-39 (augmented)
+Cold Damage: 15-32 (cold)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.25
+--------
+Requires: Level 5, 9 Str, 8 Dex
+--------
+Item Level: 20
+--------
+Grants Skill: Level 6 Arctic Cyclone
+--------
+{ Unique Modifier — Damage, Physical, Attack }
+78(60-90)% increased Physical Damage
+{ Unique Modifier — Damage, Elemental, Cold, Attack }
+Adds 15(15-20) to 32(30-40) Cold Damage
+{ Unique Modifier — Mana, Physical, Attack }
+Leeches 9.04(8-10)% of Physical Damage as Mana
+{ Unique Modifier — Elemental, Cold, Ailment }
+50% increased Freeze Buildup
+{ Unique Modifier — Elemental, Cold, Ailment }
+Cannot be Frozen — Unscalable Value
+--------
+Hrimnor swung wildly, his blade carving chasms
+out of flesh. Blood bloomed where it had struck, 
+but the rivulets soon hardened to ice, a deathly
+frost that would not thaw.
+--------
+Note: ~price 1 exalted

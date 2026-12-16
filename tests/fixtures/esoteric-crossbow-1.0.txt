@@ -1,0 +1,26 @@
+Item Class: Crossbows
+Rarity: Rare
+Fate Core
+Esoteric Crossbow
+--------
+Physical Damage: 29-87
+Lightning Damage: 3-190 (lightning)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.68 (augmented)
+Reload Time: 0.82 (augmented)
+--------
+Requires: Level 61, 31 (augmented) Str, 31 (augmented) Dex
+--------
+Item Level: 66
+--------
+{ Implicit Modifier }
+18(15-20)% chance to double Projectiles of Merging Skills
+--------
+{ Prefix Modifier "Empowering" (Tier: 4) — Damage, Elemental, Fire, Cold, Lightning }
+82(72-85)% increased Elemental Damage with Attacks
+{ Prefix Modifier "Discharging" (Tier: 3) — Damage, Elemental, Lightning, Attack }
+Adds 3(1-12) to 190(154-212) Lightning Damage
+{ Suffix Modifier "of Renown" (Tier: 2) — Attack, Speed }
+16(14-16)% increased Attack Speed
+{ Suffix Modifier "of the Proficient" (Tier: 1) }
+35% reduced Attribute Requirements

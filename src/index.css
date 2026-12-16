@@ -1,3 +1,50 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-ink-950 font-sans text-parch antialiased;
+  }
+  ::selection {
+    background: rgba(200, 169, 110, 0.35);
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-xl border border-ink-600/80 bg-ink-900/85 shadow-panel backdrop-blur-md;
+  }
+  .panel-title {
+    @apply font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-gold-dim;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-gold-deep bg-gradient-to-b from-[#6b4a1d] to-[#4a3112] text-gold-bright hover:from-[#7d5823] hover:to-[#573a16];
+  }
+  .btn-ghost {
+    @apply border-ink-600 bg-ink-800/70 text-parch-dim hover:border-gold-deep hover:text-parch;
+  }
+  .field {
+    @apply rounded-md border border-ink-600 bg-ink-950/80 px-2.5 py-1.5 text-parch placeholder:text-parch-faint focus:border-gold-deep focus:outline-none focus:ring-2 focus:ring-gold/30;
+  }
+  .kbd {
+    @apply inline-flex min-w-[1.6em] items-center justify-center rounded border border-ink-500 border-b-[3px] bg-ink-800 px-1.5 py-px font-sans text-[0.8em] font-semibold text-parch;
+  }
+  .divider-ornament {
+    @apply h-px w-full bg-gradient-to-r from-transparent via-gold-deep/70 to-transparent;
+  }
+}
