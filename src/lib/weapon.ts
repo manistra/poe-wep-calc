@@ -7,8 +7,8 @@
 //   attacks per second = base × (1 + Σ local attack speed%/100), shown to 2 decimals
 //   DPS = (min + max) / 2 × shown attacks per second
 
-import type { DamageType, ItemMod, ParsedItem, RollValue, StatKind } from "./types.ts";
-import { DAMAGE_TYPES, DAMAGE_TYPE_LABEL } from "./types.ts";
+import type { DamageType, DefenceType, ItemMod, ParsedItem, RollValue, StatKind } from "./types.ts";
+import { DAMAGE_TYPES, DAMAGE_TYPE_LABEL, DEFENCE_LABEL, DEFENCE_TYPES } from "./types.ts";
 import { FLAT_STAT_TYPE } from "./parseItem.ts";
 
 /** Round half up, the way the game rounds weapon damage and attack speed. */
@@ -20,6 +20,21 @@ export function scalePhys(baseAndAdded: number, increased: number, quality: numb
 }
 
 export const roundAps = (x: number): number => roundHalfUp(x * 100) / 100;
+
+/**
+ * Local defence (Armour, Evasion Rating or Energy Shield) after increased and quality
+ * multipliers: round_half_up((base + added) × (1 + increased%/100) × (1 + quality%/100)).
+ */
+export function scaleDefence(baseAndAdded: number, increased: number, quality: number): number {
+  return roundHalfUp((baseAndAdded * (100 + increased) * (100 + quality)) / 10000);
+}
+
+/** One defence on an armour piece: solved base plus fixed and rerolled parts. */
+export interface DefencePools {
+  base: number;
+  flat: Pool;
+  inc: Pool;
+}
 
 /** One rerollable number on the item. */
 export interface RollVar {
@@ -69,6 +84,9 @@ export interface WeaponModel {
   attackSpeed: Pool;
   baseAps: number;
   shownAps?: number;
+  /** Defences the item shows (Armour / Evasion Rating / Energy Shield property lines). */
+  defenceTypes: DefenceType[];
+  defence: Record<DefenceType, DefencePools>;
   /** Every number a Divine Orb rerolls on this item, DPS-relevant or not. */
   rollables: RollVar[];
   /** DPS-relevant lines whose roll range is unknown (plain copies), so they are treated as fixed. */
@@ -119,6 +137,10 @@ export function buildWeaponModel(item: ParsedItem, opts: ModelOptions = {}): Wea
     attackSpeed: emptyPool(),
     baseAps: 0,
     shownAps: item.weapon.aps,
+    defenceTypes: [],
+    defence: Object.fromEntries(
+      DEFENCE_TYPES.map((t) => [t, { base: 0, flat: emptyPool(), inc: emptyPool() }]),
+    ) as Record<DefenceType, DefencePools>,
     rollables: [],
     unknownRanges: [],
     scalesOtherMods: false,
@@ -174,6 +196,11 @@ export function buildWeaponModel(item: ParsedItem, opts: ModelOptions = {}): Wea
         addTo(model.incPhys, 0);
       } else if (line.stat === "attackSpeed") {
         addTo(model.attackSpeed, 0);
+      } else if (line.stat === "flatDefence" || line.stat === "incDefence") {
+        // A hybrid line (e.g. `#% increased Armour and Evasion`) is one roll feeding several defences.
+        for (const t of line.defences ?? []) {
+          addTo(line.stat === "flatDefence" ? model.defence[t].flat : model.defence[t].inc, 0);
+        }
       }
     });
   }
@@ -213,6 +240,24 @@ export function buildWeaponModel(item: ParsedItem, opts: ModelOptions = {}): Wea
   }
 
   if (item.weapon.aps) model.baseAps = solveBaseAps(item.weapon.aps, poolCurrent(model.attackSpeed));
+
+  // Defences: back out the base the same way, using the item's own quality.
+  for (const t of DEFENCE_TYPES) {
+    const shownValue = item.defences[t];
+    if (shownValue === undefined) continue;
+    model.defenceTypes.push(t);
+    const d = model.defence[t];
+    const flatNow = poolCurrent(d.flat);
+    const incNow = poolCurrent(d.inc);
+    const apply = (x: number) => scaleDefence(x, incNow, item.quality);
+    d.base = solveBase(shownValue, flatNow, apply);
+    const rebuilt = apply(d.base + flatNow);
+    if (rebuilt !== shownValue) {
+      model.warnings.push(
+        `${DEFENCE_LABEL[t]} on the tooltip (${shownValue}) doesn't exactly match its modifiers (rebuilt ${rebuilt}). Results are close, but a modifier may not have been recognised.`,
+      );
+    }
+  }
 
   model.isWeapon = model.types.length > 0 && !!item.weapon.aps;
   return model;
@@ -297,4 +342,10 @@ export function dpsAt(
     hitSum += lo + hi;
   }
   return (hitSum / 2) * apsAt(model, rolls);
+}
+
+/** A defence (Armour / Evasion Rating / Energy Shield) as the tooltip would show it. */
+export function defenceAt(model: WeaponModel, t: DefenceType, rolls: RollSource = currentRolls): number {
+  const d = model.defence[t];
+  return scaleDefence(d.base + poolAt(d.flat, rolls), poolAt(d.inc, rolls), model.quality);
 }

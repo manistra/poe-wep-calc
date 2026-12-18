@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ItemMod, ModLine, ParsedItem, TierGuess } from "../lib/types.ts";
-import { DAMAGE_TYPES, DAMAGE_TYPE_LABEL } from "../lib/types.ts";
+import { DAMAGE_TYPES, DAMAGE_TYPE_LABEL, DEFENCE_LABEL, DEFENCE_TYPES } from "../lib/types.ts";
 import type { MetricDef, ModRole } from "../lib/metrics.ts";
 import { lineRoleFor, modRole, rollLabel } from "../lib/metrics.ts";
 import type { RollVar, WeaponModel } from "../lib/weapon.ts";
@@ -8,7 +8,7 @@ import { isRollable } from "../lib/weapon.ts";
 import type { RollCondition } from "../lib/odds.ts";
 import { defaultConditionOp, probRollMeets } from "../lib/odds.ts";
 import { tierKey } from "../lib/tiers.ts";
-import { formatPct, formatRollValue } from "../lib/format.ts";
+import { formatNumber, formatPct, formatRollValue } from "../lib/format.ts";
 import { CloseIcon, LockIcon, PlusIcon } from "./icons.tsx";
 
 interface Props {
@@ -513,8 +513,22 @@ export default function ItemTooltip(props: Props) {
             <span className="tabular-nums text-parch">{item.weapon.reloadTime.toFixed(2)}</span>
           </div>
         )}
-        {!model.isWeapon && (
-          <div className="text-parch-faint">No attack damage on this item.</div>
+        {DEFENCE_TYPES.map((t) =>
+          item.defences[t] === undefined ? null : (
+            <div key={t}>
+              <span className="text-mod-property">{t === "evasion" ? "Evasion Rating" : DEFENCE_LABEL[t]}: </span>
+              <span className="font-semibold tabular-nums text-parch">{formatNumber(item.defences[t]!)}</span>
+            </div>
+          ),
+        )}
+        {item.block !== undefined && (
+          <div>
+            <span className="text-mod-property">Block chance: </span>
+            <span className="tabular-nums text-parch">{item.block}%</span>
+          </div>
+        )}
+        {!model.isWeapon && !model.defenceTypes.length && (
+          <div className="text-parch-faint">No damage or defences on this item.</div>
         )}
       </div>
 

@@ -7,9 +7,9 @@
 // rolls, applying the game's rounding where it happens (physical damage and the
 // 2-decimal attacks per second the tooltip and trade site use).
 
-import type { DamageType } from "./types.ts";
+import type { DamageType, DefenceType } from "./types.ts";
 import type { Pool, RollVar, WeaponModel } from "./weapon.ts";
-import { dpsAt, effective, roundAps, scalePhys } from "./weapon.ts";
+import { defenceAt, dpsAt, effective, roundAps, scaleDefence, scalePhys } from "./weapon.ts";
 
 type Dist = Map<number, number>;
 
@@ -107,8 +107,10 @@ export interface Distribution {
 }
 
 export interface OddsOptions {
-  /** Damage types that make up the DPS being improved. */
+  /** Damage types that make up the DPS being improved (ignored when `defence` is set). */
   types: readonly DamageType[];
+  /** Improve this defence (Armour / Evasion / Energy Shield) instead of DPS. */
+  defence?: DefenceType;
   /** When false, attack speed rolls are held at their current value. */
   includeAttackSpeed: boolean;
   /**
@@ -134,6 +136,11 @@ export interface OddsResult {
 
 /** Rolls that feed into the given DPS (whether or not attack speed is counted). */
 export function metricVars(model: WeaponModel, opts: OddsOptions): RollVar[] {
+  if (opts.defence) {
+    if (!model.defenceTypes.includes(opts.defence)) return [];
+    const d = model.defence[opts.defence];
+    return [...d.flat.vars, ...d.inc.vars];
+  }
   const vars: RollVar[] = [];
   for (const type of opts.types) {
     if (!model.types.includes(type)) continue;
@@ -149,16 +156,28 @@ export function computeOdds(model: WeaponModel, opts: OddsOptions): OddsResult {
   if (!opts.includeAttackSpeed) for (const v of model.attackSpeed.vars) frozen.add(v.key);
   const conds = opts.conditions ?? {};
 
-  let hit: Dist = new Map([[0, 1]]);
-  for (const type of opts.types) {
-    if (model.types.includes(type)) hit = convolve(hit, hitSumDist(model, type, frozen, conds));
-  }
-  const attackSpeed = poolDist(model.attackSpeed, frozen, conds);
-
   const points: [number, number][] = [];
-  for (const [s, ps] of hit) {
-    for (const [a, pa] of attackSpeed) {
-      points.push([(s / 2) * roundAps(model.baseAps * (1 + a / 100)), ps * pa]);
+  if (opts.defence) {
+    // Defence = round((base + flat) × (1 + increased) × (1 + quality)): every flat and
+    // increased outcome pair, since the rounding happens after the multipliers.
+    const d = model.defence[opts.defence];
+    const flat = shift(poolDist(d.flat, frozen, conds), d.base);
+    const inc = poolDist(d.inc, frozen, conds);
+    const out: Dist = new Map();
+    for (const [i, pi] of inc) {
+      for (const [f, pf] of flat) addTo(out, scaleDefence(f, i, model.quality), pi * pf);
+    }
+    for (const [v, p] of out) points.push([v, p]);
+  } else {
+    let hit: Dist = new Map([[0, 1]]);
+    for (const type of opts.types) {
+      if (model.types.includes(type)) hit = convolve(hit, hitSumDist(model, type, frozen, conds));
+    }
+    const attackSpeed = poolDist(model.attackSpeed, frozen, conds);
+    for (const [s, ps] of hit) {
+      for (const [a, pa] of attackSpeed) {
+        points.push([(s / 2) * roundAps(model.baseAps * (1 + a / 100)), ps * pa]);
+      }
     }
   }
   points.sort((x, y) => x[0] - y[0]);
@@ -190,7 +209,7 @@ export function computeOdds(model: WeaponModel, opts: OddsOptions): OddsResult {
 
   const vars = metricVars(model, opts);
   return {
-    current: dpsAt(model, opts.types),
+    current: opts.defence ? defenceAt(model, opts.defence) : dpsAt(model, opts.types),
     min: values[0] ?? 0,
     max: values[values.length - 1] ?? 0,
     expected: expected / running,

@@ -45,7 +45,7 @@ export default function App() {
                   selected ? "bg-ink-700 text-gold-bright shadow-inner" : "text-parch-faint hover:text-parch"
                 }`}
               >
-                {t.id === "divine" ? <DivineOrb size={18} /> : <RuneIcon width={16} height={16} />}
+                {t.id === "divine" ? <DivineOrb size={20} /> : <RuneIcon size={20} />}
                 {t.label}
               </a>
             );
@@ -61,7 +61,7 @@ export default function App() {
         <DivineCalculator active={tab === "divine"} />
       </div>
       <div hidden={tab !== "rune"}>
-        <RuneCalculator />
+        <RuneCalculator active={tab === "rune"} />
       </div>
     </div>
   );

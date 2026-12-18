@@ -20,8 +20,21 @@ export const DAMAGE_TYPE_LABEL: Record<DamageType, string> = {
   chaos: "Chaos",
 };
 
-/** What a single modifier line does, as far as weapon DPS is concerned. */
+/** Defences shown on armour pieces, shields and foci. */
+export type DefenceType = "armour" | "evasion" | "es";
+
+export const DEFENCE_TYPES: readonly DefenceType[] = ["armour", "evasion", "es"];
+
+export const DEFENCE_LABEL: Record<DefenceType, string> = {
+  armour: "Armour",
+  evasion: "Evasion",
+  es: "Energy Shield",
+};
+
+/** What a single modifier line does, as far as weapon DPS or item defences are concerned. */
 export type StatKind =
+  | "flatDefence"
+  | "incDefence"
   | "flatPhys"
   | "flatFire"
   | "flatCold"
@@ -53,6 +66,8 @@ export interface ModLine {
   template: string;
   values: RollValue[];
   stat: StatKind;
+  /** For `flatDefence` / `incDefence` lines: the defences the number applies to. */
+  defences?: DefenceType[];
   /** Set when the roll range was guessed from the tier table (plain Ctrl+C copies). */
   tierGuess?: TierGuess;
 }
@@ -112,6 +127,10 @@ export interface ParsedItem {
   sanctified: boolean;
   unmodifiable: boolean;
   weapon: WeaponProps;
+  /** Defence property lines (`Armour: 512`, `Evasion Rating: ...`, `Energy Shield: ...`). */
+  defences: Partial<Record<DefenceType, number>>;
+  /** `Block chance: 25%` on shields and bucklers. */
+  block?: number;
   mods: ItemMod[];
   /** `advanced` when the paste carried `{ Prefix Modifier ... }` headers with roll ranges (Ctrl+Alt+C). */
   format: ItemFormat;

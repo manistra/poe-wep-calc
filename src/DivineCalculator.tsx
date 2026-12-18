@@ -3,12 +3,21 @@ import type { ParsedItem } from "./lib/types.ts";
 import { ItemParseError, looksLikeItemText, parseItem } from "./lib/parseItem.ts";
 import { withEstimatedRanges } from "./lib/tiers.ts";
 import { TIER_DATA_PATCH } from "./lib/tierData.ts";
-import { buildWeaponModel, dpsAt } from "./lib/weapon.ts";
+import { buildWeaponModel } from "./lib/weapon.ts";
 import type { MetricDef } from "./lib/metrics.ts";
-import { availableMetrics, conditionableVars, metricRerolls, rollLabel } from "./lib/metrics.ts";
+import {
+  availableMetrics,
+  conditionableVars,
+  formatMetric,
+  metricCurrent,
+  metricOptions,
+  metricRerolls,
+  rollLabel,
+} from "./lib/metrics.ts";
 import type { RollCondition } from "./lib/odds.ts";
 import { computeOdds, metricVars, probAtLeast, probGreater, probRollMeets } from "./lib/odds.ts";
-import { formatCount, formatDps, formatPct, formatRollValue } from "./lib/format.ts";
+import { formatCount, formatPct, formatRollValue } from "./lib/format.ts";
+import { qualityRule } from "./lib/quality.ts";
 import type { RecentItem } from "./lib/storage.ts";
 import { clearRecent, loadRecent, saveRecent } from "./lib/storage.ts";
 import PasteZone, { HowToCopy } from "./components/PasteZone.tsx";
@@ -20,8 +29,14 @@ import { ChevronIcon, DivineOrb, InfoIcon, WarningIcon } from "./components/icon
 const identity = (item: ParsedItem) => `${item.itemClass}|${item.name}|${item.baseType}`;
 
 function defaultMetric(metrics: MetricDef[], model: ReturnType<typeof buildWeaponModel>): string | null {
+  // Weapons: the biggest of pDPS / eDPS / cDPS that a divine can change.
   const candidates = metrics.filter((m) => ["pdps", "edps", "cdps"].includes(m.id) && metricRerolls(model, m));
-  candidates.sort((a, b) => dpsAt(model, b.types) - dpsAt(model, a.types));
+  candidates.sort((a, b) => metricCurrent(model, b) - metricCurrent(model, a));
+  // Armour: the defence with the most rerolled numbers (ties: the first shown).
+  const defences = metrics
+    .filter((m) => m.kind === "defence" && metricRerolls(model, m))
+    .sort((a, b) => metricVars(model, metricOptions(b, true)).length - metricVars(model, metricOptions(a, true)).length);
+  candidates.push(...defences);
   // No metric at all when a Divine Orb can't change any of them.
   return candidates[0]?.id ?? metrics.find((m) => metricRerolls(model, m))?.id ?? null;
 }
@@ -39,7 +54,6 @@ export default function DivineCalculator({ active }: { active: boolean }) {
   const [conditions, setConditions] = useState<Record<string, RollCondition>>({});
   const [tierOverrides, setTierOverrides] = useState<Record<string, string>>({});
   const [craftedRerolls, setCraftedRerolls] = useState(true);
-  const [tradeQuality, setTradeQuality] = useState(true);
   const [recent, setRecent] = useState<RecentItem[]>(loadRecent);
   const [showText, setShowText] = useState(false);
   const parsedRef = useRef<ParsedItem | null>(null);
@@ -98,10 +112,9 @@ export default function DivineCalculator({ active }: { active: boolean }) {
     () => (parsed ? withEstimatedRanges(parsed, tierOverrides) : null),
     [parsed, tierOverrides],
   );
-  const modifiable = !!item && !item.corrupted && !item.sanctified && !item.mirrored && !item.unmodifiable;
-  // The trade site shows pDPS at 20% quality for modifiable items below 20%.
-  const canUseTradeQuality = modifiable && !!item && item.quality < 20 && !!item.weapon.damage.phys;
-  const qualityOverride = canUseTradeQuality && tradeQuality ? 20 : undefined;
+  // 20% quality below 20 on modifiable items (like the trade site), otherwise the item's own.
+  const quality = item ? qualityRule(item) : null;
+  const qualityOverride = quality?.override;
   const model = useMemo(
     () => (item ? buildWeaponModel(item, { craftedRerolls, qualityOverride }) : null),
     [item, craftedRerolls, qualityOverride],
@@ -114,8 +127,8 @@ export default function DivineCalculator({ active }: { active: boolean }) {
 
   const odds = useMemo(
     () =>
-      model && metric && model.isWeapon
-        ? computeOdds(model, { types: metric.types, includeAttackSpeed })
+      model && metric
+        ? computeOdds(model, metricOptions(metric, includeAttackSpeed))
         : null,
     [model, metric, includeAttackSpeed],
   );
@@ -134,7 +147,7 @@ export default function DivineCalculator({ active }: { active: boolean }) {
     const speedConds: Record<string, RollCondition> = {};
     if (!item) return { conditionSummaries: independent, speedSummaries: speed, speedConditions: speedConds };
     const inMetric = new Set(
-      metric && model ? metricVars(model, { types: metric.types, includeAttackSpeed }).map((v) => v.key) : [],
+      metric && model ? metricVars(model, metricOptions(metric, includeAttackSpeed)).map((v) => v.key) : [],
     );
     for (const v of conditionable) {
       const cond = conditions[v.key];
@@ -153,8 +166,8 @@ export default function DivineCalculator({ active }: { active: boolean }) {
 
   const speedOdds = useMemo(
     () =>
-      model && metric && model.isWeapon && speedSummaries.length
-        ? computeOdds(model, { types: metric.types, includeAttackSpeed, conditions: speedConditions })
+      model && metric && speedSummaries.length
+        ? computeOdds(model, { ...metricOptions(metric, includeAttackSpeed), conditions: speedConditions })
         : null,
     [model, metric, includeAttackSpeed, speedSummaries, speedConditions],
   );
@@ -211,10 +224,10 @@ export default function DivineCalculator({ active }: { active: boolean }) {
     const custom = targetMode === "custom" && customTarget !== null && Number.isFinite(customTarget);
     const p = custom ? probAtLeast(odds.dist, customTarget!) : probGreater(odds.dist, odds.current);
     const hits = Math.round(p * odds.combinations);
-    howCount = `For this weapon, the ${odds.vars.length} rolls behind ${metric.label} can land in ${formatCount(
+    howCount = `For this item, the ${odds.vars.length} rolls behind ${metric.label} can land in ${formatCount(
       odds.combinations,
     )} equally likely ways. ${formatCount(hits)} of them ${
-      custom ? `reach ${formatDps(customTarget!)}` : `beat your current ${formatDps(odds.current)}`
+      custom ? `reach ${formatMetric(metric, customTarget!)}` : `beat your current ${formatMetric(metric, odds.current)}`
     }, so the chance is ${formatCount(hits)} ÷ ${formatCount(odds.combinations)} = ${formatPct(p)}.`;
   }
 
@@ -244,7 +257,7 @@ export default function DivineCalculator({ active }: { active: boolean }) {
               <span className="font-display text-[19px] font-semibold tracking-wide text-gold-bright">Divine Odds</span>
             </button>
             <span className="hidden text-[12px] text-parch-faint md:inline">
-              Press <span className="kbd">Ctrl</span> + <span className="kbd">V</span> anywhere to load another weapon
+              Press <span className="kbd">Ctrl</span> + <span className="kbd">V</span> anywhere to load another item
             </span>
             <div className="ml-auto flex gap-2">
               <button type="button" className="btn btn-ghost" onClick={() => setShowText((s) => !s)}>
@@ -338,21 +351,21 @@ export default function DivineCalculator({ active }: { active: boolean }) {
                     fractured modifiers don't change.
                   </p>
                   <p>
-                    <span className="font-semibold text-parch">From rolls to DPS.</span> Physical damage = (base +
-                    added) × (1 + increased %) × (1 + quality %), rounded like the game. Elemental and chaos damage
-                    are simply added. DPS = average hit × attacks per second. The base is worked out from your
-                    tooltip, so any weapon works.
+                    <span className="font-semibold text-parch">From rolls to the result.</span> Physical damage,
+                    Armour, Evasion and Energy Shield are each (base + added) × (1 + increased %) × (1 + quality %),
+                    rounded like the game. Elemental and chaos damage are simply added. DPS = average hit × attacks per
+                    second. The base is worked out from your tooltip, so any weapon or armour piece works.
                   </p>
                   <p>
                     <span className="font-semibold text-parch">Counting.</span>{" "}
-                    {howCount ?? "Every combination of the rolls that affect the chosen DPS is equally likely; the chance is the share of combinations that meet your goal."}{" "}
+                    {howCount ?? "Every combination of the rolls that affect what you're improving is equally likely; the chance is the share of combinations that meet your goal."}{" "}
                     With millions of combinations the app adds the rolls up step by step instead of listing each one
                     (same answer, much faster).
                   </p>
                   <p>
                     <span className="font-semibold text-parch">Conditions.</span> Other modifiers roll independently,
-                    so their chances are multiplied in. Attack speed changes the DPS itself, so an attack speed
-                    condition is counted together with the DPS instead.
+                    so their chances are multiplied in. On weapons, attack speed changes the DPS itself, so an attack
+                    speed condition is counted together with the DPS instead.
                   </p>
                   <p>
                     <span className="font-semibold text-parch">Divines needed.</span> With a chance of p per Divine
@@ -378,12 +391,7 @@ export default function DivineCalculator({ active }: { active: boolean }) {
                 }}
                 odds={odds}
                 includeAttackSpeed={includeAttackSpeed}
-                quality={{
-                  item: item.quality,
-                  canUseTrade: canUseTradeQuality,
-                  useTrade: tradeQuality,
-                  onUseTrade: setTradeQuality,
-                }}
+                qualityNote={quality?.note ?? null}
                 targetMode={targetMode}
                 onTargetMode={setTargetMode}
                 customTarget={customTarget}

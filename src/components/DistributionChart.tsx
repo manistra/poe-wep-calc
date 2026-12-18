@@ -3,6 +3,8 @@ import type { Distribution } from "../lib/odds.ts";
 import { probAtLeast, probGreater } from "../lib/odds.ts";
 import { formatDps, formatPct } from "../lib/format.ts";
 
+const defaultFormat = (x: number) => formatDps(x);
+
 interface Props {
   dist: Distribution;
   current: number;
@@ -11,6 +13,8 @@ interface Props {
   /** `greater`: success is strictly above target (beat current). `atLeast`: at or above. */
   mode: "greater" | "atLeast";
   unit: string;
+  /** Formats values for labels (defaults to 1 decimal). */
+  format?: (x: number) => string;
   onPickTarget?: (value: number) => void;
 }
 
@@ -50,7 +54,7 @@ interface Bar {
   fail: number;
 }
 
-export default function DistributionChart({ dist, current, target, mode, unit, onPickTarget }: Props) {
+export default function DistributionChart({ dist, current, target, mode, unit, format = defaultFormat, onPickTarget }: Props) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hoverX, setHoverX] = useState<number | null>(null);
 
@@ -120,7 +124,7 @@ export default function DistributionChart({ dist, current, target, mode, unit, o
           if (hoverValue !== null && onPickTarget) onPickTarget(hoverValue);
         }}
         role="img"
-        aria-label={`Distribution of ${unit} after a Divine Orb, from ${formatDps(min)} to ${formatDps(max)}`}
+        aria-label={`Distribution of ${unit} after a Divine Orb, from ${format(min)} to ${format(max)}`}
       >
         <defs>
           <linearGradient id="bar-success" x1="0" x2="0" y1="0" y2="1">
@@ -193,7 +197,7 @@ export default function DistributionChart({ dist, current, target, mode, unit, o
             textAnchor={labelAnchor(clampX(current))}
             className="fill-parch text-[10.5px] font-semibold"
           >
-            Now {formatDps(current)}
+            Now {format(current)}
           </text>
         </g>
 
@@ -214,7 +218,7 @@ export default function DistributionChart({ dist, current, target, mode, unit, o
               textAnchor={x(target) > PAD.left + innerW - 60 ? "end" : "start"}
               className="fill-gold-bright text-[10.5px] font-semibold"
             >
-              Target {formatDps(target)}
+              Target {format(target)}
             </text>
           </g>
         )}
@@ -237,7 +241,7 @@ export default function DistributionChart({ dist, current, target, mode, unit, o
           style={{ left: Math.min(width - 70, Math.max(70, hoverX)) }}
         >
           <span className="tabular-nums text-gold-bright">{formatPct(probAtLeast(dist, hoverValue))}</span>{" "}
-          to reach ≥ {formatDps(hoverValue)}
+          to reach ≥ {format(hoverValue)}
           {onPickTarget && <span className="text-parch-faint"> · click to set target</span>}
         </div>
       )}

@@ -1,12 +1,11 @@
 import type { MetricDef } from "../lib/metrics.ts";
-import { metricRerolls } from "../lib/metrics.ts";
+import { formatMetric, metricCurrent, metricRerolls } from "../lib/metrics.ts";
 import type { Distribution, OddsResult } from "../lib/odds.ts";
 import { divinesForConfidence, probAtLeast, probGreater, probLess, quantile } from "../lib/odds.ts";
 import type { WeaponModel } from "../lib/weapon.ts";
-import { dpsAt } from "../lib/weapon.ts";
-import { formatCount, formatDps, formatOneIn, formatPct, formatSigned } from "../lib/format.ts";
+import { formatCount, formatOneIn, formatPct, formatSigned } from "../lib/format.ts";
 import DistributionChart from "./DistributionChart.tsx";
-import { DivineOrb } from "./icons.tsx";
+import { DivineOrb, InfoIcon } from "./icons.tsx";
 
 export type TargetMode = "better" | "custom";
 
@@ -16,14 +15,6 @@ export interface ConditionSummary {
   p: number;
 }
 
-export interface QualitySetting {
-  /** The item's own quality. */
-  item: number;
-  /** True when the trade site would show this item's pDPS at 20% quality. */
-  canUseTrade: boolean;
-  useTrade: boolean;
-  onUseTrade: (value: boolean) => void;
-}
 
 interface Props {
   model: WeaponModel;
@@ -40,7 +31,8 @@ interface Props {
   conditions: ConditionSummary[];
   /** Conditions on attack speed while it's counted: the DPS odds given those conditions. */
   speed: SpeedConditions | null;
-  quality: QualitySetting;
+  /** How quality is applied (see lib/quality.ts); shown when the metric depends on quality. */
+  qualityNote: string | null;
 }
 
 export interface SpeedConditions {
@@ -49,38 +41,12 @@ export interface SpeedConditions {
   conditions: ConditionSummary[];
 }
 
-function QualityToggle({ quality }: { quality: QualitySetting }) {
-  if (!quality.canUseTrade) return null;
+function QualityNote({ note }: { note: string }) {
   return (
-    <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[12px] text-parch-dim">
-      <span>Physical damage at</span>
-      <div className="inline-grid grid-cols-2 gap-0.5 rounded-md border border-ink-600 bg-ink-950/60 p-0.5">
-        {(
-          [
-            [false, `${quality.item}% quality (tooltip)`],
-            [true, "20% quality (trade site)"],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={quality.useTrade === value}
-            onClick={() => quality.onUseTrade(value)}
-            className={`rounded px-2 py-0.5 text-[11.5px] font-medium ${
-              quality.useTrade === value ? "bg-ink-700 text-gold-bright" : "text-parch-faint hover:text-parch"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <span
-        className="cursor-help text-parch-faint"
-        title="The trade site calculates pDPS as if the weapon had 20% quality when it has less and can still be modified."
-      >
-        ⓘ
-      </span>
-    </div>
+    <p className="mt-2.5 flex items-start gap-1.5 text-[12px] text-parch-dim">
+      <InfoIcon className="mt-0.5 shrink-0 text-gold-dim" width={13} height={13} />
+      <span>{note}</span>
+    </p>
   );
 }
 
@@ -119,7 +85,7 @@ function MetricPicker({ model, metrics, metric, onMetric }: Pick<Props, "model" 
               {m.label}
             </div>
             <div className="font-display text-[19px] font-semibold leading-tight tabular-nums text-parch">
-              {formatDps(dpsAt(model, m.types))}
+              {formatMetric(m, metricCurrent(model, m))}
             </div>
             {!rerolls && <div className="text-[10.5px] text-parch-faint">not rerolled</div>}
           </button>
@@ -182,7 +148,7 @@ function TargetPicker({ odds, metric, targetMode, onTargetMode, customTarget, on
               id="target-input"
               type="number"
               className="field w-28 py-1 text-right font-semibold tabular-nums"
-              step={0.1}
+              step={metric.decimals ? 0.1 : 1}
               value={customTarget === null ? "" : Math.round(customTarget * 100) / 100}
               onChange={(e) => {
                 const v = parseFloat(e.target.value);
@@ -246,6 +212,7 @@ function Results({ odds, metric, targetMode, customTarget, onCustomTarget, condi
   metric: MetricDef;
 } & Pick<Props, "targetMode" | "customTarget" | "onCustomTarget" | "conditions" | "speed">) {
   const { dist, current } = odds;
+  const fmt = (x: number) => formatMetric(metric, x);
   const custom = targetMode === "custom" && customTarget !== null && Number.isFinite(customTarget);
   const target = custom ? customTarget! : current;
   const goal = (d: Distribution) => (custom ? probAtLeast(d, target) : probGreater(d, current));
@@ -266,8 +233,8 @@ function Results({ odds, metric, targetMode, customTarget, onCustomTarget, condi
   const headline = conditionCount ? pAll : pMain;
 
   const goalText = custom
-    ? `to reach at least ${formatDps(target)} ${metric.short}`
-    : `to roll higher ${metric.short} than now (${formatDps(current)})`;
+    ? `to reach at least ${fmt(target)} ${metric.short}`
+    : `to roll higher ${metric.short} than now (${fmt(current)})`;
 
   return (
     <div className="space-y-3">
@@ -318,7 +285,7 @@ function Results({ odds, metric, targetMode, customTarget, onCustomTarget, condi
       )}
       {unreachable && (
         <div className="rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-[13px] text-bad">
-          Out of reach: a perfect roll gives {formatDps(odds.max)} {metric.short}.
+          Out of reach: a perfect roll gives {fmt(odds.max)} {metric.short}.
         </div>
       )}
 
@@ -331,13 +298,13 @@ function Results({ odds, metric, targetMode, customTarget, onCustomTarget, condi
         />
         <Stat
           label="Average after a divine"
-          value={formatDps(odds.expected)}
+          value={fmt(odds.expected)}
           sub={`${formatSigned(odds.expected - current)} vs now`}
           tone={odds.expected > current + 0.05 ? "good" : odds.expected < current - 0.05 ? "bad" : undefined}
         />
         <Stat
           label="Worst → best roll"
-          value={`${formatDps(odds.min)} – ${formatDps(odds.max)}`}
+          value={`${fmt(odds.min)} – ${fmt(odds.max)}`}
           sub={
             odds.max > odds.min
               ? `yours is ${Math.round(((current - odds.min) / (odds.max - odds.min)) * 100)}% of the way up`
@@ -357,6 +324,7 @@ function Results({ odds, metric, targetMode, customTarget, onCustomTarget, condi
           target={target}
           mode={custom ? "atLeast" : "greater"}
           unit={metric.short}
+          format={fmt}
           onPickTarget={(v) => onCustomTarget(clampTarget(odds, v))}
         />
       </div>
@@ -401,15 +369,15 @@ function Results({ odds, metric, targetMode, customTarget, onCustomTarget, condi
 export default function AnalysisPanel(props: Props) {
   const { model, metrics, metric, odds, conditions } = props;
 
-  if (!model.isWeapon || !metric || !odds || odds.vars.length === 0) {
+  if (!metric || !odds || odds.vars.length === 0) {
     const pAll = conditions.reduce((p, c) => p * c.p, 1);
     return (
       <section className="panel p-4">
         <StepTitle n={1} title="Roll odds" />
         <p className="text-[13px] text-parch-dim">
-          {model.isWeapon
-            ? "A Divine Orb can't change this weapon's DPS: none of its damage or attack speed modifiers have a roll range (or they're fractured)."
-            : "This item has no attack damage, so there's no DPS to improve."}{" "}
+          {metrics.length
+            ? "A Divine Orb can't change this item's damage or defences: none of the modifiers behind them have a roll range (or they're fractured)."
+            : "This item has no damage or defences (Armour, Evasion, Energy Shield) to improve."}{" "}
           You can still check the odds for individual rolls: use{" "}
           <span className="text-gold-bright">Add condition</span> on any modifier.
         </p>
@@ -435,14 +403,18 @@ export default function AnalysisPanel(props: Props) {
       <section className="panel p-4">
         <StepTitle n={1} title="What do you want to improve?" />
         <MetricPicker model={model} metrics={metrics} metric={metric} onMetric={props.onMetric} />
-        <QualityToggle quality={props.quality} />
+        {props.qualityNote && (metric.types.includes("phys") || metric.kind === "defence") && (
+          <QualityNote note={props.qualityNote} />
+        )}
         <p className="mt-2 text-[12px] text-parch-faint">
           Locked modifiers are always counted.{" "}
-          {model.attackSpeed.vars.length > 0
-            ? props.includeAttackSpeed
-              ? "Attack speed is counted; switch it off to compare damage per hit, or add a condition (e.g. its max roll)."
-              : "Attack speed is ignored, so this compares damage per hit."
-            : "No attack speed roll on this weapon."}
+          {metric.kind === "defence"
+            ? ""
+            : model.attackSpeed.vars.length > 0
+              ? props.includeAttackSpeed
+                ? "Attack speed is counted; switch it off to compare damage per hit, or add a condition (e.g. its max roll)."
+                : "Attack speed is ignored, so this compares damage per hit."
+              : "No attack speed roll on this weapon."}
         </p>
         <div className="my-3.5 h-px bg-ink-600/70" />
         <StepTitle n={2} title="Goal" />

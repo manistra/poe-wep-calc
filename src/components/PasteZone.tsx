@@ -21,7 +21,7 @@ export function HowToCopy({ compact = false }: { compact?: boolean }) {
   return (
     <ol className={`space-y-1.5 text-parch-dim ${compact ? "text-[12px]" : "text-[13.5px]"}`}>
       <li>
-        <span className="text-gold-bright">1.</span> In Path of Exile 2, hover your weapon and press{" "}
+        <span className="text-gold-bright">1.</span> In Path of Exile 2, hover a weapon or armour piece and press{" "}
         <span className="kbd">Ctrl</span> + <span className="kbd">C</span>{" "}
         <span className="text-parch-faint">(the copy includes tiers and roll ranges)</span>
       </li>
@@ -57,8 +57,8 @@ export default function PasteZone({ error, onText, recent, onClearRecent }: Prop
             Divine Odds
           </h1>
           <p className="max-w-xl text-[14px] text-parch-dim">
-            Paste a Path of Exile 2 weapon to see the exact chance that a Divine Orb raises its physical, elemental or
-            total DPS.
+            Paste a Path of Exile 2 weapon or armour piece to see the exact chance that a Divine Orb raises its DPS,
+            Armour, Evasion or Energy Shield.
           </p>
         </div>
 

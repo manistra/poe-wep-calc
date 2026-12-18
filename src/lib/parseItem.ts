@@ -14,6 +14,7 @@ import type {
   ParsedItem,
   RollValue,
   StatKind,
+  DefenceType,
 } from "./types.ts";
 import { ELEMENTAL_TYPES } from "./types.ts";
 
@@ -83,7 +84,40 @@ const stripThousands = (s: string) => s.replace(/(\d),(?=\d{3}(?!\d))/g, "$1");
 
 export function classifyTemplate(template: string): StatKind {
   for (const { re, stat } of STAT_PATTERNS) if (re.test(template)) return stat;
+  if (defenceTargets(template)) return defenceTargets(template)!.kind;
   return "other";
+}
+
+const DEFENCE_NAMES: Record<string, DefenceType> = {
+  armour: "armour",
+  evasion: "evasion",
+  "evasion rating": "evasion",
+  "energy shield": "es",
+};
+
+/**
+ * Local defence modifiers on armour items, e.g. `+# to Armour`, `+# to maximum Energy Shield`,
+ * `#% increased Armour`, `#% increased Armour and Evasion`,
+ * `#% increased Armour, Evasion and Energy Shield` (runes).
+ * (On jewellery the same words are global; the model only uses defences the item shows.)
+ */
+export function defenceTargets(template: string): { kind: "flatDefence" | "incDefence"; defences: DefenceType[] } | null {
+  const flat = /^\+?# to (?:maximum )?(Armour|Evasion Rating|Energy Shield)$/i.exec(template);
+  if (flat) {
+    const t = DEFENCE_NAMES[flat[1].toLowerCase()];
+    // `+# to Energy Shield` without "maximum" isn't a thing; Armour/Evasion never say "maximum".
+    if (t === "es" ? !/maximum/i.test(template) : /maximum/i.test(template)) return null;
+    return { kind: "flatDefence", defences: [t] };
+  }
+  const inc = /^#% (?:increased|reduced) (.+)$/i.exec(template);
+  if (inc) {
+    const parts = inc[1].split(/,\s*|\s+and\s+/i).map((p) => p.trim().toLowerCase());
+    const defences = parts.map((p) => DEFENCE_NAMES[p]);
+    if (defences.length && defences.every(Boolean)) {
+      return { kind: "incDefence", defences: [...new Set(defences)] };
+    }
+  }
+  return null;
 }
 
 export function stripMarkers(line: string): { text: string; markers: string[] } {
@@ -126,7 +160,9 @@ export function parseModLine(raw: string): ModLine {
   if (values.some((v) => v.decimals > 0) || HUNDREDTHS_TEMPLATES.some((re) => re.test(template))) {
     for (const v of values) v.decimals = Math.max(2, v.decimals);
   }
-  return { raw, template, values, stat: classifyTemplate(template) };
+  const stat = classifyTemplate(template);
+  const defences = stat === "flatDefence" || stat === "incDefence" ? defenceTargets(template)!.defences : undefined;
+  return { raw, template, values, stat, ...(defences ? { defences } : {}) };
 }
 
 interface HeaderInfo {
@@ -256,6 +292,7 @@ export function parseItem(text: string): ParsedItem {
     sanctified: false,
     unmodifiable: false,
     weapon: { damage: {} },
+    defences: {},
     mods: [],
     format: "simple",
     grantsSkills: [],
@@ -315,6 +352,10 @@ export function parseItem(text: string): ParsedItem {
         if (range) item.weapon.damage[type] = range;
       } else if ((m = /^Elemental Damage:\s*(.+)$/.exec(line))) {
         pendingElemental = parseRanges(m[1]);
+      } else if ((m = /^(Armour|Evasion Rating|Energy Shield):\s*([\d,]+)/.exec(line))) {
+        item.defences[DEFENCE_NAMES[m[1].toLowerCase()]] = parseInt(stripThousands(m[2]), 10);
+      } else if ((m = /^Block chance:\s*([\d.]+)%/i.exec(line))) {
+        item.block = parseFloat(m[1]);
       } else if ((m = /^Critical (?:Hit|Strike) Chance:\s*([\d.]+)%/.exec(line))) {
         item.weapon.crit = parseFloat(m[1]);
       } else if ((m = /^Attacks per Second:\s*([\d.]+)/.exec(line))) {
