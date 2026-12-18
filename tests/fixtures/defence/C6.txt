@@ -1,0 +1,34 @@
+Item Class: Helmets
+Rarity: Unique
+The Vertex
+Tribal Mask
+--------
+Quality: +20% (augmented)
+Evasion Rating: 79 (augmented)
+Energy Shield: 34 (augmented)
+--------
+Requires: Level 33
+--------
+Sockets: S S 
+--------
+Item Level: 81
+--------
+11% reduced Attribute Requirements (enchant)
+--------
++10% to all Elemental Resistances (rune)
+--------
+{ Unique Modifier }
+Has no Attribute Requirements — Unscalable Value
+{ Vaal Unique Modifier — Gem }
++2(2-4) to Level of all Skills
+{ Unique Modifier — Critical }
+29(20-30)% increased Critical Hit Chance
+{ Unique Modifier — Chaos, Resistance }
++16(13-17)% to Chaos Resistance
+{ Unique Modifier }
+Skill Gems have no Attribute Requirements — Unscalable Value
+--------
+"A queen should be seen, admired, but never touched."
+- Atziri, Queen of the Vaal
+--------
+Corrupted

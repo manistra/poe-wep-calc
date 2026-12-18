@@ -1,0 +1,698 @@
+{
+  "A1": {
+    "file": "A1.txt",
+    "title": "Rare Foci, Oracular Focus (new 1.0 base): quality 2%, rune, desecrated suffix",
+    "era": "1.0",
+    "quality": 2,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "es": {
+        "shown": 156,
+        "base": 54
+      }
+    }
+  },
+  "A2": {
+    "file": "A2.txt",
+    "title": "Rare Foci, Oracular Focus with the 1.0 focus mod \"% more Spell Damage\"",
+    "era": "1.0",
+    "quality": 0,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "es": {
+        "shown": 63,
+        "base": 54
+      }
+    }
+  },
+  "A3": {
+    "file": "A3.txt",
+    "title": "Normal Crest Shields, Exceptional Sekheman Crest Shield (quality 21%)",
+    "era": "1.0",
+    "quality": 21,
+    "corrupted": false,
+    "simple": true,
+    "defences": {
+      "armour": {
+        "shown": 149,
+        "base": 123
+      },
+      "es": {
+        "shown": 41,
+        "base": 34
+      }
+    }
+  },
+  "A4": {
+    "file": "A4.txt",
+    "title": "Unidentified unique, Tower Shields, Braced Tower Shield",
+    "era": "1.0",
+    "quality": 0,
+    "corrupted": false,
+    "simple": true,
+    "defences": {
+      "armour": {
+        "shown": 50,
+        "base": 50
+      }
+    }
+  },
+  "B1": {
+    "file": "B1.txt",
+    "title": "Rare Body Armours (pure ES), Sacramental Robe: Q20, Runic Ward, implicit, runes, desecrated + crafted mods",
+    "era": "0.5",
+    "quality": 20,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "es": {
+        "shown": 600,
+        "base": 153
+      },
+      "ward": {
+        "shown": 30,
+        "base": 0
+      }
+    }
+  },
+  "B2": {
+    "file": "B2.txt",
+    "title": "Rare Body Armours (pure ES), Vile Robe: Q20, two Greater Iron Runes summed (36%), desecrated prefix",
+    "era": "0.5",
+    "quality": 20,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "es": {
+        "shown": 914,
+        "base": 171
+      }
+    }
+  },
+  "B3": {
+    "file": "B3.txt",
+    "title": "Rare Body Armours (Armour/Evasion hybrid), Death Mail: hybrid flat mod on two lines",
+    "era": "0.5",
+    "quality": 0,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "armour": {
+        "shown": 647,
+        "base": 313
+      },
+      "evasion": {
+        "shown": 583,
+        "base": 285
+      }
+    }
+  },
+  "B4": {
+    "file": "B4.txt",
+    "title": "Normal Body Armours (Armour/ES hybrid), Wolfskin Mantle, no quality",
+    "era": "0.5",
+    "quality": 0,
+    "corrupted": false,
+    "simple": true,
+    "defences": {
+      "armour": {
+        "shown": 313,
+        "base": 313
+      },
+      "es": {
+        "shown": 87,
+        "base": 87
+      }
+    }
+  },
+  "B5": {
+    "file": "B5.txt",
+    "title": "Unidentified rare Body Armours (Armour/ES), Cleric Vestments",
+    "era": "0.5",
+    "quality": 0,
+    "corrupted": false,
+    "simple": true,
+    "defences": {
+      "armour": {
+        "shown": 195,
+        "base": 195
+      },
+      "es": {
+        "shown": 57,
+        "base": 57
+      }
+    }
+  },
+  "B6": {
+    "file": "B6.txt",
+    "title": "Rare Body Armours (pure Evasion), Quilted Vest: two flat-evasion mods and a % mod",
+    "era": "0.5",
+    "quality": 0,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "evasion": {
+        "shown": 68,
+        "base": 49
+      }
+    }
+  },
+  "B7": {
+    "file": "B7.txt",
+    "title": "Normal Body Armours (pure Evasion), Exceptional Corsair Coat: Q22, 3 sockets, movement-speed implicit",
+    "era": "0.5",
+    "quality": 22,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "evasion": {
+        "shown": 550,
+        "base": 451
+      }
+    }
+  },
+  "B8": {
+    "file": "B8.txt",
+    "title": "Unidentified unique Body Armours (Armour/ES), Shaman Mantle (Reverie)",
+    "era": "0.5",
+    "quality": 0,
+    "corrupted": false,
+    "simple": true,
+    "defences": {
+      "armour": {
+        "shown": 129,
+        "base": 129
+      },
+      "es": {
+        "shown": 41,
+        "base": 41
+      }
+    }
+  },
+  "B9": {
+    "file": "B9.txt",
+    "title": "Rare Helmets (Armour/ES hybrid), Divine Crown: hybrid \"% increased Armour and Energy Shield\"",
+    "era": "0.5",
+    "quality": 0,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "armour": {
+        "shown": 333,
+        "base": 197
+      },
+      "es": {
+        "shown": 93,
+        "base": 55
+      }
+    }
+  },
+  "B10": {
+    "file": "B10.txt",
+    "title": "Rare Helmets, Runeforged Divine Crown: Armour/ES + Runic Ward property",
+    "era": "0.5",
+    "quality": 0,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "armour": {
+        "shown": 314,
+        "base": 186
+      },
+      "es": {
+        "shown": 88,
+        "base": 52
+      },
+      "ward": {
+        "shown": 56,
+        "base": 56
+      }
+    }
+  },
+  "B11": {
+    "file": "B11.txt",
+    "title": "Rare Helmets (pure Evasion), Trapper Hood: \"Stag's\" hybrid % evasion + life",
+    "era": "0.5",
+    "quality": 0,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "evasion": {
+        "shown": 463,
+        "base": 326
+      }
+    }
+  },
+  "B12": {
+    "file": "B12.txt",
+    "title": "Rare Helmets (pure ES), Ancestral Tiara, TRADE-WINDOW copy: fractured, enchant, bonded runes, Hinekora's Lock",
+    "era": "0.5",
+    "quality": 20,
+    "corrupted": false,
+    "simple": true,
+    "defences": {
+      "es": {
+        "shown": 511,
+        "base": 109
+      }
+    }
+  },
+  "B13": {
+    "file": "B13.txt",
+    "title": "Rare Helmets (pure ES), Ancestral Tiara: Q20, two soul-core/rune special lines, crafted suffix",
+    "era": "0.5",
+    "quality": 20,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "es": {
+        "shown": 360,
+        "base": 109
+      }
+    }
+  },
+  "B14": {
+    "file": "B14.txt",
+    "title": "Unique Helmets (Armour/Evasion), Ironride Visored Helm: Q20, corrupted, \"Corruption Enhancement\" header",
+    "era": "0.5",
+    "quality": 20,
+    "corrupted": true,
+    "simple": false,
+    "defences": {
+      "armour": {
+        "shown": 105,
+        "base": 54
+      },
+      "evasion": {
+        "shown": 89,
+        "base": 46
+      }
+    }
+  },
+  "B15": {
+    "file": "B15.txt",
+    "title": "Unique Helmets (pure Armour), Black Sun Crest Wrapped Greathelm",
+    "era": "0.5",
+    "quality": 0,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "armour": {
+        "shown": 154,
+        "base": 99
+      }
+    }
+  },
+  "B16": {
+    "file": "B16.txt",
+    "title": "Unique Helmets (Evasion/ES), Mask of the Sanguimancer: rune + hybrid flat EV/ES unique mod",
+    "era": "0.5",
+    "quality": 0,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "evasion": {
+        "shown": 63,
+        "base": 32
+      },
+      "es": {
+        "shown": 32,
+        "base": 16
+      }
+    }
+  },
+  "B17": {
+    "file": "B17.txt",
+    "title": "Rare Gloves (pure Evasion), Refined Bracers: Q20, Greater Iron Rune, attack mods",
+    "era": "0.5",
+    "quality": 20,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "evasion": {
+        "shown": 176,
+        "base": 124
+      }
+    }
+  },
+  "B18": {
+    "file": "B18.txt",
+    "title": "Rare Gloves (pure ES), Opulent Gloves: Q20, corrupted, all mods desecrated, special rune line",
+    "era": "0.5",
+    "quality": 20,
+    "corrupted": true,
+    "simple": false,
+    "defences": {
+      "es": {
+        "shown": 118,
+        "base": 48
+      }
+    }
+  },
+  "B19": {
+    "file": "B19.txt",
+    "title": "Rare Gloves (pure Evasion), Polished Bracers: Q20, fractured suffix, crafted suffix, 2 special runes",
+    "era": "0.5",
+    "quality": 20,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "evasion": {
+        "shown": 204,
+        "base": 170
+      }
+    }
+  },
+  "B20": {
+    "file": "B20.txt",
+    "title": "Rare Boots (ES + Runic Ward), Runeforged Sekhema Sandals: Q20, desecrated flat ES",
+    "era": "0.5",
+    "quality": 20,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "es": {
+        "shown": 203,
+        "base": 34
+      },
+      "ward": {
+        "shown": 221,
+        "base": 184
+      }
+    }
+  },
+  "B21": {
+    "file": "B21.txt",
+    "title": "Unique Boots (Armour/Evasion + Ward), The Knight-errant on a Runemastered base, with implicit",
+    "era": "0.5",
+    "quality": 0,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "armour": {
+        "shown": 71,
+        "base": 50
+      },
+      "evasion": {
+        "shown": 62,
+        "base": 44
+      },
+      "ward": {
+        "shown": 54,
+        "base": 54
+      }
+    }
+  },
+  "B22": {
+    "file": "B22.txt",
+    "title": "Rare Boots (pure Evasion), Cavalry Boots: Q20, desecrated prefix, movement-speed rune",
+    "era": "0.5",
+    "quality": 20,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "evasion": {
+        "shown": 415,
+        "base": 233
+      }
+    }
+  },
+  "B23": {
+    "file": "B23.txt",
+    "title": "Rare Boots (pure Evasion), Dragonscale Boots: Q20, fractured crafted suffix, hybrid % EV + stun prefix",
+    "era": "0.5",
+    "quality": 20,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "evasion": {
+        "shown": 404,
+        "base": 244
+      }
+    }
+  },
+  "B24": {
+    "file": "B24.txt",
+    "title": "Unique Boots (pure Evasion), Atziri's Step, quality 0",
+    "era": "0.5",
+    "quality": 0,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "evasion": {
+        "shown": 488,
+        "base": 222
+      }
+    }
+  },
+  "B25": {
+    "file": "B25.txt",
+    "title": "Rare Shields (pre-1.0 class name), Tawhoan Tower Shield: flat armour, PDR, note",
+    "era": "0.5",
+    "quality": 0,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "armour": {
+        "shown": 482,
+        "base": 264
+      }
+    }
+  },
+  "B26": {
+    "file": "B26.txt",
+    "title": "Rare Foci, Tasalian Focus: Q22, corrupted, fractured, Corruption Enhancement with reversed range",
+    "era": "0.5",
+    "quality": 22,
+    "corrupted": true,
+    "simple": false,
+    "defences": {
+      "es": {
+        "shown": 512,
+        "base": 91
+      }
+    }
+  },
+  "B27": {
+    "file": "B27.txt",
+    "title": "Rare Foci, Sacred Focus: hybrid % ES + mana prefix, flat ES, wrapped two-line mod text",
+    "era": "0.5",
+    "quality": 0,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "es": {
+        "shown": 167,
+        "base": 81
+      }
+    }
+  },
+  "B28": {
+    "file": "B28.txt",
+    "title": "Rare Foci, Plumed Focus with an unrevealed desecrated prefix",
+    "era": "0.5",
+    "quality": 0,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "es": {
+        "shown": 72,
+        "base": 36
+      }
+    }
+  },
+  "C1": {
+    "file": "C1.txt",
+    "title": "Rare Body Armours (pure Armour), Soldier Cuirass: Q20, 3 Greater Iron Runes (54%), \"(desecrated)\" suffix inside an advanced copy",
+    "era": "old",
+    "quality": 20,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "armour": {
+        "shown": 3075,
+        "base": 534
+      }
+    }
+  },
+  "C2": {
+    "file": "C2.txt",
+    "title": "Normal Helmets (Armour/ES), Superior Divine Crown, quality 9%",
+    "era": "old",
+    "quality": 9,
+    "corrupted": false,
+    "simple": true,
+    "defences": {
+      "armour": {
+        "shown": 174,
+        "base": 160
+      },
+      "es": {
+        "shown": 60,
+        "base": 55
+      }
+    }
+  },
+  "C3": {
+    "file": "C3.txt",
+    "title": "Normal shield, Polished Targe (EE2 edited the class line to \"Targes\" on 2026-12-17)",
+    "era": "old",
+    "quality": 0,
+    "corrupted": false,
+    "simple": true,
+    "defences": {
+      "armour": {
+        "shown": 71,
+        "base": 71
+      },
+      "evasion": {
+        "shown": 64,
+        "base": 64
+      }
+    }
+  },
+  "C4": {
+    "file": "C4.txt",
+    "title": "Rare Boots (Armour/Evasion), Bastion Sabatons: SIMPLE (non-advanced) Ctrl+C format",
+    "era": "old",
+    "quality": 20,
+    "corrupted": false,
+    "simple": true,
+    "defences": {
+      "armour": {
+        "shown": 149,
+        "base": 92
+      },
+      "evasion": {
+        "shown": 118,
+        "base": 84
+      }
+    }
+  },
+  "C5": {
+    "file": "C5.txt",
+    "title": "Rare Body Armours (pure Armour), Chieftain Cuirass: % armour + \"Armour also applies to Elemental\" suffix",
+    "era": "old",
+    "quality": 0,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "armour": {
+        "shown": 532,
+        "base": 294
+      }
+    }
+  },
+  "C6": {
+    "file": "C6.txt",
+    "title": "Unique Helmets (Evasion/ES), The Vertex: Q20, corrupted, enchant, Vaal Unique Modifier",
+    "era": "old",
+    "quality": 20,
+    "corrupted": true,
+    "simple": false,
+    "defences": {
+      "evasion": {
+        "shown": 79,
+        "base": 66
+      },
+      "es": {
+        "shown": 34,
+        "base": 28
+      }
+    }
+  },
+  "C7": {
+    "file": "C7.txt",
+    "title": "Unidentified rare Boots (pure ES), Dunerunner Sandals",
+    "era": "old",
+    "quality": 0,
+    "corrupted": false,
+    "simple": true,
+    "defences": {
+      "es": {
+        "shown": 58,
+        "base": 58
+      }
+    }
+  },
+  "C8": {
+    "file": "C8.txt",
+    "title": "Rare Bucklers, Bladeguard Buckler: Q20, Block chance line, rune, Grants Skill: Parry",
+    "era": "old",
+    "quality": 20,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "evasion": {
+        "shown": 496,
+        "base": 105
+      }
+    }
+  },
+  "C9": {
+    "file": "C9.txt",
+    "title": "Magic Bucklers, Hale Wooden Buckler (simple format)",
+    "era": "old",
+    "quality": 0,
+    "corrupted": false,
+    "simple": true,
+    "defences": {
+      "evasion": {
+        "shown": 16,
+        "base": 16
+      }
+    }
+  },
+  "C10": {
+    "file": "C10.txt",
+    "title": "Unique shield, Arvil's Wheel Hardwood Targe: Block chance (augmented)",
+    "era": "old",
+    "quality": 0,
+    "corrupted": false,
+    "simple": true,
+    "defences": {
+      "armour": {
+        "shown": 16,
+        "base": 10
+      },
+      "evasion": {
+        "shown": 11,
+        "base": 7
+      }
+    }
+  },
+  "C11": {
+    "file": "C11.txt",
+    "title": "Unique Crest Shield, Mahuxotl's Machination: Q20, corrupted, old \"Requirements:\" block",
+    "era": "old",
+    "quality": 20,
+    "corrupted": true,
+    "simple": true,
+    "defences": {
+      "armour": {
+        "shown": 400,
+        "base": 50
+      },
+      "es": {
+        "shown": 152,
+        "base": 19
+      }
+    }
+  },
+  "C12": {
+    "file": "C12.txt",
+    "title": "Unique Foci, The Eternal Spark Crystal Focus",
+    "era": "old",
+    "quality": 0,
+    "corrupted": false,
+    "simple": false,
+    "defences": {
+      "es": {
+        "shown": 44,
+        "base": 28
+      }
+    }
+  }
+}

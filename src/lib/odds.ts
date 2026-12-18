@@ -165,7 +165,7 @@ export function computeOdds(model: WeaponModel, opts: OddsOptions): OddsResult {
     const inc = poolDist(d.inc, frozen, conds);
     const out: Dist = new Map();
     for (const [i, pi] of inc) {
-      for (const [f, pf] of flat) addTo(out, scaleDefence(f, i, model.quality), pi * pf);
+      for (const [f, pf] of flat) addTo(out, scaleDefence(f, i, model.defenceQuality), pi * pf);
     }
     for (const [v, p] of out) points.push([v, p]);
   } else {

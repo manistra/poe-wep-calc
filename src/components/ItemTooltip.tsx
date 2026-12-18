@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ItemMod, ModLine, ParsedItem, TierGuess } from "../lib/types.ts";
-import { DAMAGE_TYPES, DAMAGE_TYPE_LABEL, DEFENCE_LABEL, DEFENCE_TYPES } from "../lib/types.ts";
+import { DAMAGE_TYPES, DAMAGE_TYPE_LABEL, DEFENCE_PROPERTY, DEFENCE_TYPES } from "../lib/types.ts";
 import type { MetricDef, ModRole } from "../lib/metrics.ts";
 import { lineRoleFor, modRole, rollLabel } from "../lib/metrics.ts";
 import type { RollVar, WeaponModel } from "../lib/weapon.ts";
@@ -516,7 +516,7 @@ export default function ItemTooltip(props: Props) {
         {DEFENCE_TYPES.map((t) =>
           item.defences[t] === undefined ? null : (
             <div key={t}>
-              <span className="text-mod-property">{t === "evasion" ? "Evasion Rating" : DEFENCE_LABEL[t]}: </span>
+              <span className="text-mod-property">{DEFENCE_PROPERTY[t]}: </span>
               <span className="font-semibold tabular-nums text-parch">{formatNumber(item.defences[t]!)}</span>
             </div>
           ),

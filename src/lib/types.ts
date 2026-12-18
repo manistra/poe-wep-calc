@@ -21,14 +21,23 @@ export const DAMAGE_TYPE_LABEL: Record<DamageType, string> = {
 };
 
 /** Defences shown on armour pieces, shields and foci. */
-export type DefenceType = "armour" | "evasion" | "es";
+export type DefenceType = "armour" | "evasion" | "es" | "ward";
 
-export const DEFENCE_TYPES: readonly DefenceType[] = ["armour", "evasion", "es"];
+export const DEFENCE_TYPES: readonly DefenceType[] = ["armour", "evasion", "es", "ward"];
 
 export const DEFENCE_LABEL: Record<DefenceType, string> = {
   armour: "Armour",
   evasion: "Evasion",
   es: "Energy Shield",
+  ward: "Runic Ward",
+};
+
+/** The property line name for each defence, as the game prints it. */
+export const DEFENCE_PROPERTY: Record<DefenceType, string> = {
+  armour: "Armour",
+  evasion: "Evasion Rating",
+  es: "Energy Shield",
+  ward: "Runic Ward",
 };
 
 /** What a single modifier line does, as far as weapon DPS or item defences are concerned. */

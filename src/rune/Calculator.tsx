@@ -142,6 +142,9 @@ const Calculator: React.FC<{ active: boolean }> = ({ active }) => {
         </div>
 
         <form
+          // The browser's own number validation would block decimals like 511.2; the
+          // calculation does its own check ("Please enter valid numbers").
+          noValidate
           className="space-y-4 p-6"
           onSubmit={(e) => {
             e.preventDefault();
@@ -194,6 +197,7 @@ const Calculator: React.FC<{ active: boolean }> = ({ active }) => {
               <span className="mb-1 block text-[12px] font-medium text-parch-dim">Total Amount</span>
               <input
                 type="number"
+                step="any"
                 value={pdps}
                 onChange={(e) => setPdps(e.target.value)}
                 className="field w-full tabular-nums"
@@ -205,6 +209,7 @@ const Calculator: React.FC<{ active: boolean }> = ({ active }) => {
               <span className="mb-1 block text-[12px] font-medium text-parch-dim">Percentage Increase</span>
               <input
                 type="number"
+                step="any"
                 value={increasedPhys}
                 onChange={(e) => setIncreasedPhys(e.target.value)}
                 className="field w-full tabular-nums"
@@ -240,6 +245,7 @@ const Calculator: React.FC<{ active: boolean }> = ({ active }) => {
                 <span className="text-[12px] text-parch-dim">Rune Percentage Increase</span>
                 <input
                   type="number"
+                  step="any"
                   value={increasedRune}
                   onChange={(e) => setRunePercent(e.target.value)}
                   className="field w-24 text-right font-semibold tabular-nums"

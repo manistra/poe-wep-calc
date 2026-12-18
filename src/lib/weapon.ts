@@ -81,6 +81,8 @@ export interface WeaponModel {
   incPhys: Pool;
   /** Quality used for physical damage (the item's, or the override). */
   quality: number;
+  /** Quality used for defences: as above, or 0 with "Quality does not increase Defences". */
+  defenceQuality: number;
   attackSpeed: Pool;
   baseAps: number;
   shownAps?: number;
@@ -134,6 +136,7 @@ export function buildWeaponModel(item: ParsedItem, opts: ModelOptions = {}): Wea
     flatMax: perType(emptyPool),
     incPhys: emptyPool(),
     quality: opts.qualityOverride ?? item.quality,
+    defenceQuality: opts.qualityOverride ?? item.quality,
     attackSpeed: emptyPool(),
     baseAps: 0,
     shownAps: item.weapon.aps,
@@ -242,6 +245,11 @@ export function buildWeaponModel(item: ParsedItem, opts: ModelOptions = {}): Wea
   if (item.weapon.aps) model.baseAps = solveBaseAps(item.weapon.aps, poolCurrent(model.attackSpeed));
 
   // Defences: back out the base the same way, using the item's own quality.
+  const noDefenceQuality = item.mods.some((m) =>
+    m.lines.some((l) => /^Quality does not increase Defences$/i.test(l.template)),
+  );
+  if (noDefenceQuality) model.defenceQuality = 0;
+  const itemDefenceQuality = noDefenceQuality ? 0 : item.quality;
   for (const t of DEFENCE_TYPES) {
     const shownValue = item.defences[t];
     if (shownValue === undefined) continue;
@@ -249,7 +257,7 @@ export function buildWeaponModel(item: ParsedItem, opts: ModelOptions = {}): Wea
     const d = model.defence[t];
     const flatNow = poolCurrent(d.flat);
     const incNow = poolCurrent(d.inc);
-    const apply = (x: number) => scaleDefence(x, incNow, item.quality);
+    const apply = (x: number) => scaleDefence(x, incNow, itemDefenceQuality);
     d.base = solveBase(shownValue, flatNow, apply);
     const rebuilt = apply(d.base + flatNow);
     if (rebuilt !== shownValue) {
@@ -347,5 +355,5 @@ export function dpsAt(
 /** A defence (Armour / Evasion Rating / Energy Shield) as the tooltip would show it. */
 export function defenceAt(model: WeaponModel, t: DefenceType, rolls: RollSource = currentRolls): number {
   const d = model.defence[t];
-  return scaleDefence(d.base + poolAt(d.flat, rolls), poolAt(d.inc, rolls), model.quality);
+  return scaleDefence(d.base + poolAt(d.flat, rolls), poolAt(d.inc, rolls), model.defenceQuality);
 }

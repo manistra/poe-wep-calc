@@ -93,6 +93,7 @@ const DEFENCE_NAMES: Record<string, DefenceType> = {
   evasion: "evasion",
   "evasion rating": "evasion",
   "energy shield": "es",
+  "runic ward": "ward",
 };
 
 /**
@@ -102,11 +103,12 @@ const DEFENCE_NAMES: Record<string, DefenceType> = {
  * (On jewellery the same words are global; the model only uses defences the item shows.)
  */
 export function defenceTargets(template: string): { kind: "flatDefence" | "incDefence"; defences: DefenceType[] } | null {
-  const flat = /^\+?# to (?:maximum )?(Armour|Evasion Rating|Energy Shield)$/i.exec(template);
+  const flat = /^\+?# to (?:maximum )?(Armour|Evasion Rating|Energy Shield|Runic Ward)$/i.exec(template);
   if (flat) {
     const t = DEFENCE_NAMES[flat[1].toLowerCase()];
-    // `+# to Energy Shield` without "maximum" isn't a thing; Armour/Evasion never say "maximum".
-    if (t === "es" ? !/maximum/i.test(template) : /maximum/i.test(template)) return null;
+    // Energy Shield and Runic Ward always say "maximum"; Armour and Evasion never do.
+    const needsMaximum = t === "es" || t === "ward";
+    if (needsMaximum !== /maximum/i.test(template)) return null;
     return { kind: "flatDefence", defences: [t] };
   }
   const inc = /^#% (?:increased|reduced) (.+)$/i.exec(template);
@@ -185,8 +187,9 @@ export function parseModHeader(line: string): HeaderInfo | null {
   const content = m[1];
   if (!/modifier/i.test(content)) return null;
 
-  // Everything after the first em/en dash is tags, plus optional `— 60% Increased`.
-  const parts = content.split(/\s[—–]\s/);
+  // Everything after the first dash is tags, plus optional `— 60% Increased`. Most copies use
+  // an em dash; some 1.0 copies use a plain " - ".
+  const parts = content.split(/\s[—–-]\s/);
   const head = parts[0];
   let magnitude: number | undefined;
   const tags: string[] = [];
@@ -352,7 +355,7 @@ export function parseItem(text: string): ParsedItem {
         if (range) item.weapon.damage[type] = range;
       } else if ((m = /^Elemental Damage:\s*(.+)$/.exec(line))) {
         pendingElemental = parseRanges(m[1]);
-      } else if ((m = /^(Armour|Evasion Rating|Energy Shield):\s*([\d,]+)/.exec(line))) {
+      } else if ((m = /^(Armour|Evasion Rating|Energy Shield|Runic Ward):\s*([\d,]+)/.exec(line))) {
         item.defences[DEFENCE_NAMES[m[1].toLowerCase()]] = parseInt(stripThousands(m[2]), 10);
       } else if ((m = /^Block chance:\s*([\d.]+)%/i.exec(line))) {
         item.block = parseFloat(m[1]);

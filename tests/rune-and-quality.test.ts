@@ -43,3 +43,19 @@ test("rune fill from a weapon: pDPS and %phys without its runes", () => {
   // At 20% quality without runes: (92+19)×2.64×1.2 = 351.6 -> 352, (124+25)×2.64×1.2 = 472.0 -> 472.
   assert.ok(Math.abs(t.total - ((352 + 472) / 2) * 1.2) < 1e-9);
 });
+
+test("rune fill from a trade-site copy: no Item Class line, no ranges, (fractured) suffix", () => {
+  // Copied from the trade site: no "Item Class:", an extra item-type line, no roll ranges,
+  // a "Bonded: ... (rune)" line and a price note. Ranges don't matter for the rune calculator.
+  for (const text of [load("behemoth-scratch-trade"), load("behemoth-scratch-trade").replace(/\n/g, "\r\n")]) {
+    const fill = runeFillFromItem(parseItem(text));
+    assert.ok(!("error" in fill));
+    assert.equal(fill.name, "Behemoth Scratch");
+    const [t] = fill.targets;
+    assert.equal(t.id, "pdps");
+    assert.equal(t.runePercent, 36);
+    assert.equal(t.increased, 168);
+    // Base 92-124 + 18-31 at 168% and 20% quality: 354-498 -> 426 × 1.20.
+    assert.ok(Math.abs(t.total - 426 * 1.2) < 1e-9);
+  }
+});

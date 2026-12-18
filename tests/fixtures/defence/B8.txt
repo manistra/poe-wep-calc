@@ -1,0 +1,16 @@
+Item Class: Body Armours
+Rarity: Unique
+Shaman Mantle
+--------
+Armour: 129
+Energy Shield: 41
+--------
+Requires: 26 Str, 26 Int
+--------
+Item Level: 79
+--------
+Grants Skill: Level 17 Rite of Restoration
+--------
+Unidentified
+--------
+Note: ~b/o 5 exalted
